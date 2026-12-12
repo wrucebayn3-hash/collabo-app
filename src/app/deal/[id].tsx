@@ -48,7 +48,7 @@ import { hapticLight, hapticSuccess } from '@/lib/haptics';
 
 const TIMELINE: { key: DealStatus; label: string; caption: string }[] = [
   { key: 'agreed', label: 'Agreed', caption: 'Offer accepted & contract generated' },
-  { key: 'funded', label: 'Funded', caption: 'Payment held safely in Collabo Escrow' },
+  { key: 'funded', label: 'Funded', caption: 'Payment held safely in Kadr Escrow' },
   { key: 'in_progress', label: 'In progress', caption: 'Creator shooting & editing deliverables' },
   { key: 'delivered', label: 'Delivered', caption: 'Files uploaded for hirer review' },
   { key: 'approved', label: 'Approved', caption: 'Delivery approved & work credit verified' },
@@ -405,7 +405,7 @@ export default function DealScreen() {
       <BottomSheet
         visible={payOpen}
         onClose={() => setPayOpen(false)}
-        title="Fund Collabo Escrow"
+        title="Fund Kadr Escrow"
         subtitle="Funds are held safely until you approve the final delivery"
       >
         <View style={styles.stripeCard}>

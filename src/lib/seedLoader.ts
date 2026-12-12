@@ -102,10 +102,67 @@ export const WELCOME_HERO_PHOTO =
 
 export const ROLE_PHOTOS = {
   influencer:
-    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80',
+    'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&crop=faces&w=600&q=80',
   creator:
     'https://images.unsplash.com/photo-1516035069371-29a1b244cc32?auto=format&fit=crop&w=600&q=80',
 };
+
+/** Unique editorial cover photo for each of the 20 production creators */
+export const CREATOR_LEAD_PHOTOS: Record<string, string> = {
+  p01: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=960&q=85', // Yara Haddad — warm café cinematography
+  p02: 'https://images.unsplash.com/photo-1518684079-3c830dcef090?auto=format&fit=crop&w=960&q=85', // Rohan Nair — Dubai golden skyline film
+  p03: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=960&q=85', // Tariq Mansour — automotive rolling cinema
+  p04: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=960&q=85', // Maya El-Khoury — kinetic gym & wellness reels
+  p05: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=960&q=85', // Khalid Al-Nuaimi — luxury architectural villa
+  p06: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=960&q=85', // Elena Petrova — high-fashion editorial lookbook
+  p07: 'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=960&q=85', // Hamza Al-Badr — fine dining editorial plating
+  p08: 'https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=960&q=85', // Sofia Rossi — beauty & skincare studio still life
+  p09: 'https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=960&q=85', // Daniel Okafor — resort & hospitality photography
+  p10: 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=960&q=85', // Zayd Al-Harbi — color-grading & video edit suite
+  p11: 'https://images.unsplash.com/photo-1536240478700-b869070f9279?auto=format&fit=crop&w=960&q=85', // Chloe Park — cinema timeline & motion graphics
+  p12: 'https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=960&q=85', // Bilal Qureshi — tech & fast-cut YouTube editing
+  p13: 'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?auto=format&fit=crop&w=960&q=85', // Amira Al Suwaidi — daylight skincare UGC studio
+  p14: 'https://images.unsplash.com/photo-1593640408182-31c70c8268f5?auto=format&fit=crop&w=960&q=85', // Lukas Weber — minimal desk tech UGC setup
+  p15: 'https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?auto=format&fit=crop&w=960&q=85', // Farah Qassem — luxury beauty & hotel UGC
+  p16: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=960&q=85', // Nikhil Verma — creator studio & product demos
+  p17: 'https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=960&q=85', // Nadia Darwish — YouTube thumbnails & visual design
+  p18: 'https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=960&q=85', // Samer Haddad — brand systems & channel art
+  p19: 'https://images.unsplash.com/photo-1574267432553-4b4628081c31?auto=format&fit=crop&w=960&q=85', // Omar Fayed — short-form reels editing
+  p20: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=960&q=85', // Reem Al-Saleh — scriptwriting & storyboarding
+};
+
+/** Unique real editorial portraits for the 20 production creators */
+export const CREATOR_PORTRAITS: Record<string, string> = {
+  p01: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p02: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p03: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p04: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p05: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p06: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p07: 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p08: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p09: 'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p10: 'https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p11: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p12: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p13: 'https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p14: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p15: 'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p16: 'https://images.unsplash.com/photo-1504257432389-52343af06ae3?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p17: 'https://images.unsplash.com/photo-1488426862026-3ee34a7d66df?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p18: 'https://images.unsplash.com/photo-1513956589380-bad6acb9b9d4?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p19: 'https://images.unsplash.com/photo-1463453091185-61582044d556?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  p20: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+};
+
+const INFLUENCER_PORTRAIT_POOL = [
+  'https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  'https://images.unsplash.com/photo-1519345182560-3f2917c472ef?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  'https://images.unsplash.com/photo-1521119989659-a83eee488004?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+  'https://images.unsplash.com/photo-1544725176-7c40e5a71c5e?auto=format&fit=crop&crop=faces&w=320&h=320&q=80',
+];
 
 function round50(n: number): number {
   return Math.round(n / 50) * 50;
@@ -750,15 +807,15 @@ export function buildInitialState(): {
   notifications: AppNotification[];
 } {
   // 1. Reuse the 20 existing seeded fictional profiles as Influencers (primary hirers)
-  const influencers: Influencer[] = seedData.creators.map((c) => {
+  const influencers: Influencer[] = seedData.creators.map((c, idx) => {
     const primaryNiche = c.niches[0] || 'Lifestyle & Family';
     const photos = STYLE_PHOTOS[primaryNiche] || STYLE_PHOTOS['Lifestyle & Family'];
     return {
       id: c.id,
       name: c.name,
       handle: c.handle,
-      avatar: c.avatar,
-      cover_image: photos[0],
+      avatar: INFLUENCER_PORTRAIT_POOL[idx % INFLUENCER_PORTRAIT_POOL.length],
+      cover_image: photos[idx % photos.length],
       platform: c.platform as PlatformType,
       niches: c.niches,
       tier: c.tier as 'nano' | 'micro' | 'mid',
@@ -795,11 +852,13 @@ export function buildInitialState(): {
     const secondaryStyle = raw.styles[1] || primaryStyle;
     const primaryPool = STYLE_PHOTOS[primaryStyle] || STYLE_PHOTOS['Lifestyle & Family'];
     const secondaryPool = STYLE_PHOTOS[secondaryStyle] || primaryPool;
-    const allPhotos = [
-      ...primaryPool.slice(idx % 3),
-      ...primaryPool.slice(0, idx % 3),
-      ...secondaryPool.slice(0, 2),
-    ].slice(0, 6);
+    const leadPhoto = CREATOR_LEAD_PHOTOS[raw.id] || primaryPool[0];
+    const extraPhotos = [...primaryPool, ...secondaryPool].filter((u) => u !== leadPhoto);
+    const rotated = [
+      ...extraPhotos.slice(idx % Math.max(1, extraPhotos.length)),
+      ...extraPhotos.slice(0, idx % Math.max(1, extraPhotos.length)),
+    ];
+    const allPhotos = [leadPhoto, ...Array.from(new Set(rotated))].slice(0, 6);
 
     const portfolio: PortfolioItem[] = allPhotos.map((url, pIdx) => {
       const creditObj = raw.credits[pIdx % Math.max(1, raw.credits.length)];
@@ -822,7 +881,7 @@ export function buildInitialState(): {
       id: raw.id,
       name: raw.name,
       handle: raw.handle,
-      avatar: `https://api.dicebear.com/9.x/notionists/svg?seed=${raw.handle.replace('@', '')}`,
+      avatar: CREATOR_PORTRAITS[raw.id] || CREATOR_PORTRAITS.p01,
       creator_type: raw.creator_type,
       services,
       styles: raw.styles,

@@ -1,4 +1,4 @@
-# Collabo — UAE/GCC Influencer → Creator Marketplace (Mobile App)
+# Kadr — UAE/GCC Influencer → Creator Marketplace (Mobile App)
 
 > *"Influencers find trusted creators to make their content: photographers, videographers, editors. Agree a deal, pay safely through escrow."*
 

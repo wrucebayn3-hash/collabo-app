@@ -40,7 +40,7 @@ export function buildContractSummary(
   if (isInfluencer && hirer.location.country === 'AE') {
     permitClause = hirer.permit_number
       ? `UAE Advertiser Permit (Publisher / Influencer): ${hirer.permit_number} (${
-          hirer.permit_verified ? 'Verified on Collabo' : 'Pending verification'
+          hirer.permit_verified ? 'Verified on Kadr' : 'Pending verification'
         }). Creators do not require a permit.`
       : 'No UAE Advertiser Permit recorded for the influencer. Posting promotional content from the UAE requires an Advertiser Permit (since 1 Feb 2026).';
   }
@@ -55,7 +55,7 @@ export function buildContractSummary(
     permitClause,
     escrowTerms: `Funds (${formatAED(
       deal.amount_aed
-    )}) are held in Collabo Escrow before shoot/production begins and released upon approval, or automatically ${AUTO_RELEASE_DAYS} days after delivery if no revision is requested. Verified work credit ("Shot for ${
+    )}) are held in Kadr Escrow before shoot/production begins and released upon approval, or automatically ${AUTO_RELEASE_DAYS} days after delivery if no revision is requested. Verified work credit ("Shot for ${
       isInfluencer ? hirer.handle : hirerName
     }") is unlocked on payout.`,
   };

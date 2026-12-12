@@ -30,7 +30,15 @@ import {
   SkeletonCard,
   SpringPressable,
 } from '@/components/ui';
-import { CategoryStrip, CreatorCard, SearchPill } from '@/components/MarketplaceCards';
+import {
+  CategoryStrip,
+  CreatorCard,
+  CreatorGridCard,
+  CreatorLayoutMode,
+  CreatorLayoutSwitcher,
+  CreatorListRow,
+  SearchPill,
+} from '@/components/MarketplaceCards';
 import { BottomSheet } from '@/components/BottomSheet';
 
 const STYLES = [
@@ -59,6 +67,7 @@ export default function DiscoverScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [nlDraft, setNlDraft] = useState('');
+  const [layoutMode, setLayoutMode] = useState<CreatorLayoutMode>('cards');
   const [filters, setFilters] = useState<SearchFilters>({ query: '' });
 
   useEffect(() => {
@@ -246,25 +255,71 @@ export default function DiscoverScreen() {
               </View>
             ) : null}
 
-            {/* Main photo-first vertical feed */}
+            {/* Main photo-first vertical feed with 3 layout options */}
             <View style={styles.feedSection}>
-              <Text style={[TYPE.caption, { color: COLORS.muted, marginBottom: 18 }]}>
-                {results.length} {results.length === 1 ? 'creator' : 'creators'} available
-              </Text>
-              <View style={[styles.grid, isTwoCol && styles.gridTwoCol]}>
-                {results.map(({ creator, score }) => (
-                  <CreatorCard
-                    key={creator.id}
-                    testID={`creator-card-${creator.id}`}
-                    creator={creator}
-                    saved={savedCreatorIds.includes(creator.id)}
-                    onToggleSave={() => toggleSaveCreator(creator.id)}
-                    onPress={() => router.push(`/creator/${creator.id}`)}
-                    matchScore={score}
-                    cardWidth={gridCardW}
-                  />
-                ))}
+              <View style={styles.feedHeaderRow}>
+                <Text style={[TYPE.caption, { color: COLORS.muted }]}>
+                  {results.length} {results.length === 1 ? 'creator' : 'creators'} available
+                </Text>
+                <CreatorLayoutSwitcher mode={layoutMode} onChange={setLayoutMode} />
               </View>
+
+              {layoutMode === 'cards' ? (
+                <View style={[styles.grid, isTwoCol && styles.gridTwoCol]}>
+                  {results.map(({ creator, score }) => (
+                    <CreatorCard
+                      key={creator.id}
+                      testID={`creator-card-${creator.id}`}
+                      creator={creator}
+                      saved={savedCreatorIds.includes(creator.id)}
+                      onToggleSave={() => toggleSaveCreator(creator.id)}
+                      onPress={() => router.push(`/creator/${creator.id}`)}
+                      matchScore={score}
+                      cardWidth={gridCardW}
+                    />
+                  ))}
+                </View>
+              ) : null}
+
+              {layoutMode === 'grid' ? (
+                <View style={styles.twoColGrid}>
+                  {Array.from({ length: Math.ceil(results.length / 2) }).map((_, rowIdx) => {
+                    const pair = results.slice(rowIdx * 2, rowIdx * 2 + 2);
+                    return (
+                      <View key={`row_${rowIdx}`} style={styles.twoColRow}>
+                        {pair.map(({ creator, score }) => (
+                          <CreatorGridCard
+                            key={creator.id}
+                            testID={`creator-grid-${creator.id}`}
+                            creator={creator}
+                            saved={savedCreatorIds.includes(creator.id)}
+                            onToggleSave={() => toggleSaveCreator(creator.id)}
+                            onPress={() => router.push(`/creator/${creator.id}`)}
+                            matchScore={score}
+                          />
+                        ))}
+                        {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : null}
+
+              {layoutMode === 'list' ? (
+                <View>
+                  {results.map(({ creator, score }) => (
+                    <CreatorListRow
+                      key={creator.id}
+                      testID={`creator-list-${creator.id}`}
+                      creator={creator}
+                      saved={savedCreatorIds.includes(creator.id)}
+                      onToggleSave={() => toggleSaveCreator(creator.id)}
+                      onPress={() => router.push(`/creator/${creator.id}`)}
+                      matchScore={score}
+                    />
+                  ))}
+                </View>
+              ) : null}
             </View>
           </>
         )}
@@ -452,6 +507,19 @@ const styles = StyleSheet.create({
   feedSection: {
     paddingHorizontal: 24,
     paddingTop: 24,
+  },
+  feedHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 18,
+  },
+  twoColGrid: {
+    gap: 20,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    gap: 14,
   },
   grid: {
     gap: 28,

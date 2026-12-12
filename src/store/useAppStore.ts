@@ -929,7 +929,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'collabo-app-store-v2',
+      name: 'kadr-app-store-v3',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         isAuthenticated: state.isAuthenticated,

@@ -20,8 +20,11 @@ import {
   Film,
   Heart,
   Layers,
+  LayoutGrid,
+  List,
   Palette,
   PenTool,
+  RectangleVertical,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -260,9 +263,17 @@ export function CreatorCard({
 
       <Pressable onPress={onPress} style={styles.cardMeta}>
         <View style={styles.metaTopRow}>
-          <Text style={[TYPE.titleMd, { flex: 1 }]} numberOfLines={1}>
-            {creator.name}
-          </Text>
+          <View style={styles.creatorNameWrap}>
+            <Image
+              source={{ uri: creator.avatar }}
+              placeholder={{ blurhash: IMAGE_BLURHASH }}
+              contentFit="cover"
+              style={styles.creatorMiniAvatar}
+            />
+            <Text style={[TYPE.titleMd, { flex: 1 }]} numberOfLines={1}>
+              {creator.name}
+            </Text>
+          </View>
           <Text style={styles.ratingInk}>
             {creator.rating > 0 ? `★ ${creator.rating.toFixed(1)}` : 'New'}
           </Text>
@@ -293,6 +304,206 @@ export function CreatorCard({
         </View>
       </Pressable>
     </View>
+  );
+}
+
+export type CreatorLayoutMode = 'cards' | 'grid' | 'list';
+
+export function CreatorLayoutSwitcher({
+  mode,
+  onChange,
+}: {
+  mode: CreatorLayoutMode;
+  onChange: (next: CreatorLayoutMode) => void;
+}) {
+  const options: { key: CreatorLayoutMode; icon: any; label: string }[] = [
+    { key: 'cards', icon: RectangleVertical, label: 'Cards' },
+    { key: 'grid', icon: LayoutGrid, label: 'Grid' },
+    { key: 'list', icon: List, label: 'List' },
+  ];
+  return (
+    <View style={styles.layoutSwitcher}>
+      {options.map((opt) => {
+        const active = mode === opt.key;
+        const Icon = opt.icon;
+        return (
+          <Pressable
+            key={opt.key}
+            testID={`layout-${opt.key}`}
+            onPress={() => {
+              hapticSelection();
+              onChange(opt.key);
+            }}
+            accessibilityLabel={`${opt.label} layout`}
+            style={[styles.layoutBtn, active && styles.layoutBtnActive]}
+          >
+            <Icon
+              size={15}
+              color={active ? COLORS.canvas : COLORS.muted}
+              strokeWidth={active ? 2.2 : 1.8}
+            />
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+export function CreatorGridCard({
+  creator,
+  saved,
+  onToggleSave,
+  onPress,
+  matchScore,
+  suggestedRange,
+  testID,
+}: {
+  creator: Creator;
+  saved: boolean;
+  onToggleSave: () => void;
+  onPress: () => void;
+  matchScore?: number;
+  suggestedRange?: [number, number];
+  testID?: string;
+}) {
+  const lead = creator.portfolio[0]?.media_url || creator.avatar;
+  return (
+    <SpringPressable testID={testID} onPress={onPress} style={styles.gridCard}>
+      <View style={styles.gridImageWrap}>
+        <Image
+          source={{ uri: lead }}
+          placeholder={{ blurhash: IMAGE_BLURHASH }}
+          transition={200}
+          contentFit="cover"
+          style={styles.gridImage}
+        />
+        {creator.id_verified ? (
+          <View style={styles.gridVerifiedDot}>
+            <Check size={10} color={COLORS.trust} strokeWidth={3} />
+          </View>
+        ) : null}
+        <Pressable
+          onPress={(e) => {
+            e.stopPropagation();
+            hapticLight();
+            onToggleSave();
+          }}
+          hitSlop={8}
+          style={styles.gridHeartBtn}
+        >
+          <Heart
+            size={16}
+            color={saved ? COLORS.primary : COLORS.canvas}
+            fill={saved ? COLORS.primary : 'rgba(0,0,0,0.3)'}
+            strokeWidth={2}
+          />
+        </Pressable>
+      </View>
+
+      <View style={{ paddingTop: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+          <Text style={styles.gridName} numberOfLines={1}>
+            {creator.name}
+          </Text>
+          <Text style={styles.gridRating}>
+            {creator.rating > 0 ? `★ ${creator.rating.toFixed(1)}` : 'New'}
+          </Text>
+        </View>
+        <Text style={styles.gridSub} numberOfLines={1}>
+          {CREATOR_TYPE_SINGULAR[creator.creator_type]} · {creator.city}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
+          <Text style={styles.gridPrice} numberOfLines={1}>
+            {suggestedRange
+              ? `${formatAED(suggestedRange[0])}–${suggestedRange[1].toLocaleString('en-US')}`
+              : `From ${formatAED(creator.starting_price_aed)}`}
+          </Text>
+          {matchScore ? <Text style={styles.gridMatch}>{matchScore}%</Text> : null}
+        </View>
+      </View>
+    </SpringPressable>
+  );
+}
+
+export function CreatorListRow({
+  creator,
+  saved,
+  onToggleSave,
+  onPress,
+  matchScore,
+  suggestedRange,
+  testID,
+}: {
+  creator: Creator;
+  saved: boolean;
+  onToggleSave: () => void;
+  onPress: () => void;
+  matchScore?: number;
+  suggestedRange?: [number, number];
+  testID?: string;
+}) {
+  const lead = creator.portfolio[0]?.media_url || creator.avatar;
+  return (
+    <SpringPressable testID={testID} onPress={onPress} style={styles.listRow}>
+      <View style={styles.listThumbWrap}>
+        <Image
+          source={{ uri: lead }}
+          placeholder={{ blurhash: IMAGE_BLURHASH }}
+          transition={200}
+          contentFit="cover"
+          style={styles.listThumb}
+        />
+        <Image
+          source={{ uri: creator.avatar }}
+          placeholder={{ blurhash: IMAGE_BLURHASH }}
+          contentFit="cover"
+          style={styles.listAvatarOverlay}
+        />
+      </View>
+
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <Text style={[TYPE.titleMd, { flexShrink: 1 }]} numberOfLines={1}>
+            {creator.name}
+          </Text>
+          {creator.id_verified ? (
+            <Check size={13} color={COLORS.trust} strokeWidth={2.8} />
+          ) : null}
+        </View>
+        <Text style={[TYPE.captionSm, { marginTop: 2 }]} numberOfLines={1}>
+          {CREATOR_TYPE_SINGULAR[creator.creator_type]} · {creator.city} ·{' '}
+          {creator.styles[0]?.split(' ')[0]}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+          <Text style={styles.priceBold}>
+            {suggestedRange
+              ? `${formatAED(suggestedRange[0])}–${suggestedRange[1].toLocaleString('en-US')}`
+              : `From ${formatAED(creator.starting_price_aed)}`}
+          </Text>
+          <Text style={TYPE.captionSm}>
+            {creator.rating > 0 ? `★ ${creator.rating.toFixed(1)}` : 'New'}
+          </Text>
+          {matchScore ? <Text style={TYPE.microLabel}>{matchScore}%</Text> : null}
+        </View>
+      </View>
+
+      <Pressable
+        onPress={(e) => {
+          e.stopPropagation();
+          hapticLight();
+          onToggleSave();
+        }}
+        hitSlop={10}
+        style={styles.listHeartBtn}
+      >
+        <Heart
+          size={18}
+          color={saved ? COLORS.primary : COLORS.muted}
+          fill={saved ? COLORS.primary : 'none'}
+          strokeWidth={2}
+        />
+      </Pressable>
+    </SpringPressable>
   );
 }
 
@@ -589,5 +800,139 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginTop: 10,
+  },
+  creatorNameWrap: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  creatorMiniAvatar: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  layoutSwitcher: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: RADIUS.pill,
+    padding: 3,
+    borderWidth: 1,
+    borderColor: COLORS.hairlineSoft,
+  },
+  layoutBtn: {
+    width: 32,
+    height: 28,
+    borderRadius: RADIUS.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  layoutBtnActive: {
+    backgroundColor: COLORS.ink,
+  },
+  gridCard: {
+    flex: 1,
+  },
+  gridImageWrap: {
+    width: '100%',
+    aspectRatio: 4 / 5,
+    borderRadius: RADIUS.card,
+    overflow: 'hidden',
+    backgroundColor: COLORS.surfaceSoft,
+    position: 'relative',
+  },
+  gridImage: {
+    width: '100%',
+    height: '100%',
+  },
+  gridVerifiedDot: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: COLORS.canvas,
+    alignItems: 'center',
+    justifyContent: 'center',
+    ...ELEVATION,
+  },
+  gridHeartBtn: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  gridName: {
+    flex: 1,
+    fontFamily: FONTS.semibold,
+    fontSize: 14,
+    color: COLORS.ink,
+  },
+  gridRating: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.ink,
+  },
+  gridSub: {
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: COLORS.muted,
+    marginTop: 2,
+  },
+  gridPrice: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13,
+    color: COLORS.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  gridMatch: {
+    fontFamily: FONTS.bold,
+    fontSize: 11,
+    color: COLORS.ink,
+  },
+  listRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.hairlineSoft,
+  },
+  listThumbWrap: {
+    width: 84,
+    height: 84,
+    borderRadius: 12,
+    position: 'relative',
+  },
+  listThumb: {
+    width: 84,
+    height: 84,
+    borderRadius: 12,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  listAvatarOverlay: {
+    position: 'absolute',
+    bottom: -4,
+    right: -4,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: COLORS.canvas,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  listHeartBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,13 @@ import {
   MatchBadge,
   VerifiedBadge,
 } from '@/components/ui';
-import { CreatorCard } from '@/components/MarketplaceCards';
+import {
+  CreatorCard,
+  CreatorGridCard,
+  CreatorLayoutMode,
+  CreatorLayoutSwitcher,
+  CreatorListRow,
+} from '@/components/MarketplaceCards';
 
 export default function ApplicantsScreen() {
   const { jobId } = useLocalSearchParams<{ jobId: string }>();
@@ -30,6 +36,7 @@ export default function ApplicantsScreen() {
   const getActiveHirerRole = useAppStore((s) => s.getActiveHirerRole);
   const getOrCreateConversation = useAppStore((s) => s.getOrCreateConversation);
 
+  const [layoutMode, setLayoutMode] = useState<CreatorLayoutMode>('cards');
   const brief = briefs.find((b) => b.id === jobId) || briefs[0];
   const briefApps = applications.filter((a) => a.brief_id === brief.id);
 
@@ -75,24 +82,72 @@ export default function ApplicantsScreen() {
         contentContainerStyle={{ paddingBottom: 112 }}
       >
         <View style={{ paddingHorizontal: 24, paddingTop: 22 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 16 }}>
-            <Sparkles size={16} color={COLORS.ink} />
-            <Text style={TYPE.displaySm}>Best matches</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <Sparkles size={16} color={COLORS.ink} />
+              <Text style={TYPE.displaySm}>Best matches</Text>
+            </View>
+            <CreatorLayoutSwitcher mode={layoutMode} onChange={setLayoutMode} />
           </View>
-          <View style={{ gap: 28 }}>
-            {matched.map(({ creator, score, range }) => (
-              <CreatorCard
-                key={creator.id}
-                testID={`match-creator-${creator.id}`}
-                creator={creator}
-                saved={savedCreatorIds.includes(creator.id)}
-                onToggleSave={() => toggleSaveCreator(creator.id)}
-                onPress={() => router.push(`/creator/${creator.id}`)}
-                matchScore={score}
-                suggestedRange={range}
-              />
-            ))}
-          </View>
+
+          {layoutMode === 'cards' ? (
+            <View style={{ gap: 28 }}>
+              {matched.map(({ creator, score, range }) => (
+                <CreatorCard
+                  key={creator.id}
+                  testID={`match-creator-${creator.id}`}
+                  creator={creator}
+                  saved={savedCreatorIds.includes(creator.id)}
+                  onToggleSave={() => toggleSaveCreator(creator.id)}
+                  onPress={() => router.push(`/creator/${creator.id}`)}
+                  matchScore={score}
+                  suggestedRange={range}
+                />
+              ))}
+            </View>
+          ) : null}
+
+          {layoutMode === 'grid' ? (
+            <View style={{ gap: 20 }}>
+              {Array.from({ length: Math.ceil(matched.length / 2) }).map((_, rowIdx) => {
+                const pair = matched.slice(rowIdx * 2, rowIdx * 2 + 2);
+                return (
+                  <View key={`mrow_${rowIdx}`} style={{ flexDirection: 'row', gap: 14 }}>
+                    {pair.map(({ creator, score, range }) => (
+                      <CreatorGridCard
+                        key={creator.id}
+                        testID={`match-creator-${creator.id}`}
+                        creator={creator}
+                        saved={savedCreatorIds.includes(creator.id)}
+                        onToggleSave={() => toggleSaveCreator(creator.id)}
+                        onPress={() => router.push(`/creator/${creator.id}`)}
+                        matchScore={score}
+                        suggestedRange={range}
+                      />
+                    ))}
+                    {pair.length === 1 ? <View style={{ flex: 1 }} /> : null}
+                  </View>
+                );
+              })}
+            </View>
+          ) : null}
+
+          {layoutMode === 'list' ? (
+            <View>
+              {matched.map(({ creator, score, range }) => (
+                <CreatorListRow
+                  key={creator.id}
+                  testID={`match-creator-${creator.id}`}
+                  creator={creator}
+                  saved={savedCreatorIds.includes(creator.id)}
+                  onToggleSave={() => toggleSaveCreator(creator.id)}
+                  onPress={() => router.push(`/creator/${creator.id}`)}
+                  matchScore={score}
+                  suggestedRange={range}
+                />
+              ))}
+            </View>
+          ) : null}
         </View>
 
         {briefApps.length > 0 ? (

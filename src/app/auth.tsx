@@ -18,7 +18,7 @@ import { Role } from '@/types/models';
 export default function AuthScreen() {
   const insets = useSafeAreaInsets();
   const signInDemo = useAppStore((s) => s.signInDemo);
-  const [email, setEmail] = useState('layla@collabo.demo');
+  const [email, setEmail] = useState('layla@kadr.demo');
   const [password, setPassword] = useState('••••••••');
   const [role, setRole] = useState<Role>('influencer');
 
@@ -43,7 +43,7 @@ export default function AuthScreen() {
           icon={<ArrowLeft size={20} color={COLORS.ink} />}
         />
 
-        <Text style={[TYPE.displayXl, { marginTop: 24 }]}>Log in to Collabo</Text>
+        <Text style={[TYPE.displayXl, { marginTop: 24 }]}>Log in to Kadr</Text>
         <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
           Demo mode works with zero keys. Pick a role to jump straight in.
         </Text>
