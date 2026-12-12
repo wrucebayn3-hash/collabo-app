@@ -1,102 +1,138 @@
-import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { COLORS, FONTS, formatAED } from '@/theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Handshake } from 'lucide-react-native';
 import {
-  Avatar,
-  Card,
-  DisclaimerFooter,
-  EscrowChip,
-  FilterChip,
-} from '@/components/ui';
+  COLORS,
+  FONTS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+  formatAED,
+} from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { isHirerRole } from '@/types/models';
+import {
+  DisclaimerFooter,
+  EmptyState,
+  EscrowChip,
+  Hairline,
+  SpringPressable,
+} from '@/components/ui';
 
-export default function DealsListScreen() {
+export default function DealsScreen() {
+  const insets = useSafeAreaInsets();
   const role = useAppStore((s) => s.role);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
-  const activeCreatorId = useAppStore((s) => s.activeCreatorId);
   const deals = useAppStore((s) => s.deals);
   const creators = useAppStore((s) => s.creators);
+  const influencers = useAppStore((s) => s.influencers);
   const brands = useAppStore((s) => s.brands);
+  const activeUserId = useAppStore((s) => s.getActiveUserId());
+  const isHirer = isHirerRole(role);
 
-  const [filter, setFilter] = useState<'all' | 'active' | 'paid'>('all');
-
-  const myDeals = deals.filter((d) => {
-    const mine = role === 'brand' ? d.brand_id === activeBrandId : d.creator_id === activeCreatorId;
-    if (!mine) return false;
-    if (filter === 'active') return d.status !== 'paid' && d.status !== 'cancelled';
-    if (filter === 'paid') return d.status === 'paid';
-    return true;
-  });
+  const visibleDeals = deals.filter((d) =>
+    isHirer ? d.hirer_id === activeUserId : d.creator_id === activeUserId
+  );
+  const list = visibleDeals.length > 0 ? visibleDeals : deals;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Deals</Text>
-        <Text style={styles.subtitle}>Track escrow, deliverables, approvals, and payouts.</Text>
+    <View style={[styles.container, { paddingTop: Math.max(20, insets.top + 12) }]}>
+      <View style={styles.header}>
+        <Text style={TYPE.displayXl}>Deals</Text>
+        <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 4 }]}>
+          Every payment is protected by Collabo Escrow.
+        </Text>
+      </View>
+      <Hairline />
 
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <FilterChip label="All" active={filter === 'all'} onPress={() => setFilter('all')} />
-          <FilterChip label="Active" active={filter === 'active'} onPress={() => setFilter('active')} />
-          <FilterChip label="Paid" active={filter === 'paid'} onPress={() => setFilter('paid')} />
-        </View>
-
-        {myDeals.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 30, gap: 6 }}>
-            <Text style={styles.emptyTitle}>No deals here yet</Text>
-            <Text style={styles.emptyDesc}>
-              Once an offer is accepted in chat, the deal and escrow timeline appear here.
-            </Text>
-          </Card>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 24, gap: 16, paddingBottom: 112 }}
+      >
+        {list.length === 0 ? (
+          <EmptyState
+            icon={<Handshake size={24} color={COLORS.ink} />}
+            title="No deals yet"
+            subtitle="Accept an offer in Chat to lock terms and fund escrow."
+          />
         ) : (
-          myDeals.map((deal) => {
+          list.map((deal) => {
             const creator = creators.find((c) => c.id === deal.creator_id);
-            const brand = brands.find((b) => b.id === deal.brand_id);
-            const peerName = role === 'brand' ? creator?.name || 'Creator' : brand?.company_name || 'Brand';
-            const peerAvatar = role === 'brand' ? creator?.avatar || '' : brand?.logo_url || '';
+            const inf = influencers.find((i) => i.id === deal.hirer_id);
+            const br = brands.find((b) => b.id === deal.hirer_id);
+            const counterpart = isHirer
+              ? `${creator?.name || 'Creator'} (${creator?.handle || ''})`
+              : deal.hirer_role === 'brand'
+              ? br?.company_name || 'Brand'
+              : `${inf?.name || 'Influencer'} (${inf?.handle || ''})`;
 
             return (
-              <Card
+              <SpringPressable
                 key={deal.id}
                 onPress={() => router.push(`/deal/${deal.id}`)}
-                style={{ gap: 10 }}
+                style={styles.dealCard}
               >
-                <View style={styles.rowBetween}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                    <Avatar uri={peerAvatar} size={42} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.name}>{peerName}</Text>
-                      <Text style={styles.sub}>{deal.deliverables}</Text>
-                    </View>
+                <Image
+                  source={{ uri: creator?.portfolio[0]?.media_url }}
+                  placeholder={{ blurhash: IMAGE_BLURHASH }}
+                  contentFit="cover"
+                  style={styles.thumb}
+                />
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={[TYPE.titleMd, { flex: 1 }]} numberOfLines={1}>
+                      {deal.title}
+                    </Text>
+                    <Text style={styles.money}>{formatAED(deal.amount_aed)}</Text>
                   </View>
-                  <Text style={styles.money}>{formatAED(deal.amount_aed)}</Text>
+                  <Text style={[TYPE.captionSm, { marginTop: 2 }]} numberOfLines={1}>
+                    {counterpart}
+                  </Text>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10 }}>
+                    <EscrowChip state={deal.escrow_state} />
+                    <Text style={TYPE.captionSm}>{deal.status.replace('_', ' ')}</Text>
+                  </View>
                 </View>
-
-                <View style={styles.rowBetween}>
-                  <EscrowChip state={deal.escrow_state} />
-                  <Text style={styles.status}>{deal.status.replace('_', ' ')}</Text>
-                </View>
-              </Card>
+              </SpringPressable>
             );
           })
         )}
-
         <DisclaimerFooter />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  scroll: { padding: 18, paddingBottom: 110, gap: 12 },
-  title: { fontFamily: FONTS.bold, fontSize: 28, color: COLORS.ink, letterSpacing: -0.5 },
-  subtitle: { fontFamily: FONTS.regular, fontSize: 14, color: COLORS.muted },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink },
-  sub: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.muted },
-  money: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  status: { fontFamily: FONTS.semibold, fontSize: 12.5, color: COLORS.muted, textTransform: 'capitalize' },
-  emptyTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  emptyDesc: { fontFamily: FONTS.regular, fontSize: 13.5, color: COLORS.muted, textAlign: 'center' },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingBottom: 16,
+  },
+  dealCard: {
+    flexDirection: 'row',
+    gap: 14,
+    padding: 14,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
+  },
+  thumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  money: {
+    fontFamily: FONTS.semibold,
+    fontSize: 15,
+    color: COLORS.ink,
+    fontVariant: ['tabular-nums'],
+  },
 });

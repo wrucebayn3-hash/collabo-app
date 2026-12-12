@@ -1,70 +1,124 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Pressable,
-  SafeAreaView,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { router } from 'expo-router';
-import { Search, SlidersHorizontal, Sparkles, X } from 'lucide-react-native';
-import { COLORS, FONTS, formatNumber, RADIUS } from '@/theme/tokens';
-import {
-  Avatar,
-  BadgePill,
-  Card,
-  DisclaimerFooter,
-  FilterChip,
-  MatchBadge,
-  PermitBadge,
-  PermitWarningBanner,
-  RatingPill,
-  VerifiedBadge,
-} from '@/components/ui';
-import { BottomSheet } from '@/components/BottomSheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Compass, Sparkles, X } from 'lucide-react-native';
+import { COLORS, RADIUS, TYPE } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { CreatorType, SearchFilters } from '@/types/models';
 import {
   computeFilterMatchScore,
+  computeMatchScore,
   filterCreators,
   parseNaturalLanguageSearch,
 } from '@/lib/matching';
-import { aiParseSearch } from '@/lib/integrations';
-import { SearchFilters } from '@/types/models';
+import { CREATOR_TYPE_LABELS, suggestServicePrice } from '@/lib/pricing';
+import {
+  AppTextInput,
+  Button,
+  DisclaimerFooter,
+  EmptyState,
+  FilterChip,
+  Hairline,
+  SkeletonCard,
+  SpringPressable,
+} from '@/components/ui';
+import { CategoryStrip, CreatorCard, SearchPill } from '@/components/MarketplaceCards';
+import { BottomSheet } from '@/components/BottomSheet';
 
-const NICHES = [
+const STYLES = [
   'Food & Dining',
   'Fashion',
   'Beauty',
-  'Fitness & Wellness',
   'Travel & Hospitality',
-  'Tech & Gaming',
-  'Real Estate',
-  'Automotive',
+  'Fitness & Wellness',
   'Lifestyle & Family',
-  'Luxury',
+  'Tech & Gaming',
+  'Automotive',
+  'Real Estate',
 ];
-const CITIES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ajman', 'Riyadh'];
+const CITIES = ['All', 'Dubai', 'Abu Dhabi', 'Sharjah', 'Remote'];
 
 export default function DiscoverScreen() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const creators = useAppStore((s) => s.creators);
-  const [query, setQuery] = useState('');
-  const [filters, setFilters] = useState<SearchFilters>({});
-  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
+  const briefs = useAppStore((s) => s.briefs);
+  const savedCreatorIds = useAppStore((s) => s.savedCreatorIds);
+  const toggleSaveCreator = useAppStore((s) => s.toggleSaveCreator);
 
-  const handleSearchSubmit = async (text?: string) => {
-    const q = text !== undefined ? text : query;
-    const parsed = await aiParseSearch(q);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [nlDraft, setNlDraft] = useState('');
+  const [filters, setFilters] = useState<SearchFilters>({ query: '' });
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoading(false), 320);
+    return () => clearTimeout(t);
+  }, []);
+
+  const primaryBrief = briefs[0];
+
+  const results = useMemo(() => {
+    const list = filterCreators(creators, filters);
+    return list
+      .map((c) => {
+        const hasFilters = Boolean(
+          filters.creator_type ||
+            filters.style ||
+            filters.city ||
+            filters.language ||
+            filters.maxPrice ||
+            filters.query
+        );
+        const score = hasFilters
+          ? computeFilterMatchScore(c, filters)
+          : computeMatchScore(c, primaryBrief);
+        const range = suggestServicePrice({
+          services: primaryBrief.service_keys,
+          tier: c.tier,
+          qty: primaryBrief.qty,
+          rush: primaryBrief.rush,
+          usage: primaryBrief.usage,
+        });
+        return { creator: c, score, range };
+      })
+      .sort((a, b) => b.score - a.score);
+  }, [creators, filters, primaryBrief]);
+
+  const activeChips = useMemo(() => {
+    const chips: { key: keyof SearchFilters; label: string }[] = [];
+    if (filters.creator_type) {
+      chips.push({ key: 'creator_type', label: CREATOR_TYPE_LABELS[filters.creator_type] });
+    }
+    if (filters.style) chips.push({ key: 'style', label: filters.style });
+    if (filters.city && filters.city !== 'All') chips.push({ key: 'city', label: filters.city });
+    if (filters.language) {
+      chips.push({ key: 'language', label: filters.language === 'ar' ? 'Arabic' : filters.language.toUpperCase() });
+    }
+    if (filters.maxPrice) chips.push({ key: 'maxPrice', label: `Under AED ${filters.maxPrice.toLocaleString('en-US')}` });
+    if (filters.thisWeek) chips.push({ key: 'thisWeek', label: 'Available this week' });
+    if (filters.idVerifiedOnly) chips.push({ key: 'idVerifiedOnly', label: 'ID verified' });
+    return chips;
+  }, [filters]);
+
+  const applyNlQuery = (text: string) => {
+    const parsed = parseNaturalLanguageSearch(text);
     setFilters(parsed);
+    setNlDraft(text);
+    setSearchOpen(false);
   };
 
-  const handleQueryChange = (text: string) => {
-    setQuery(text);
-    setFilters(parseNaturalLanguageSearch(text));
-  };
-
-  const removeFilter = (key: keyof SearchFilters) => {
+  const clearFilterKey = (key: keyof SearchFilters) => {
     setFilters((prev) => {
       const next = { ...prev };
       delete next[key];
@@ -72,351 +126,353 @@ export default function DiscoverScreen() {
     });
   };
 
-  const results = useMemo(() => {
-    const list = filterCreators(creators, filters);
-    return list
-      .map((c) => ({ creator: c, score: computeFilterMatchScore(c, filters) }))
-      .sort((a, b) => b.score - a.score);
-  }, [creators, filters]);
+  const resetAll = () => {
+    setNlDraft('');
+    setFilters({ query: '' });
+  };
 
-  const activeChips: { key: keyof SearchFilters; label: string }[] = [];
-  if (filters.niche) activeChips.push({ key: 'niche', label: filters.niche });
-  if (filters.city) activeChips.push({ key: 'city', label: filters.city });
-  if (filters.language) activeChips.push({ key: 'language', label: `Lang: ${filters.language.toUpperCase()}` });
-  if (filters.platform) activeChips.push({ key: 'platform', label: filters.platform });
-  if (filters.maxFollowers) activeChips.push({ key: 'maxFollowers', label: `≤ ${formatNumber(filters.maxFollowers)}` });
-  if (filters.minFollowers) activeChips.push({ key: 'minFollowers', label: `≥ ${formatNumber(filters.minFollowers)}` });
-  if (filters.minEr) activeChips.push({ key: 'minEr', label: `ER ≥ ${filters.minEr}%` });
-  if (filters.maxPrice) activeChips.push({ key: 'maxPrice', label: `≤ AED ${filters.maxPrice}` });
-  if (filters.verifiedOnly) activeChips.push({ key: 'verifiedOnly', label: 'Verified only' });
-  if (filters.permitOnly) activeChips.push({ key: 'permitOnly', label: 'Permit verified' });
+  const isTwoCol = width >= 680;
+  const gridCardW = isTwoCol ? (Math.min(width, 920) - 64) / 2 : Math.min(width - 48, 362);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        <Text style={styles.title}>Discover creators</Text>
-        <Text style={styles.subtitle}>Search in plain English or filter by verified UAE metrics.</Text>
-
-        {/* Natural-language search bar */}
-        <View style={styles.searchBox}>
-          <Search size={18} color={COLORS.muted} />
-          <TextInput
-            testID="discover-nl-search"
-            value={query}
-            onChangeText={handleQueryChange}
-            onSubmitEditing={() => handleSearchSubmit()}
-            placeholder="Arabic-speaking food creator in Dubai under 50k followers"
-            placeholderTextColor={COLORS.muted}
-            style={styles.searchInput}
-            returnKeyType="search"
+    <View style={styles.container}>
+      {/* Top Search Pill + Category Strip */}
+      <View style={[styles.topBand, { paddingTop: Math.max(14, insets.top + 8) }]}>
+        <View style={{ paddingHorizontal: 24 }}>
+          <SearchPill
+            testID="discover-search-pill"
+            whoValue={filters.creator_type ? CREATOR_TYPE_LABELS[filters.creator_type] : undefined}
+            whereValue={filters.city && filters.city !== 'All' ? filters.city : undefined}
+            budgetValue={filters.maxPrice ? `≤ ${filters.maxPrice}` : undefined}
+            onPress={() => setSearchOpen(true)}
+            onFilterPress={() => setFilterOpen(true)}
           />
-          {query ? (
-            <Pressable
-              onPress={() => {
-                setQuery('');
-                setFilters({});
-              }}
-            >
-              <X size={16} color={COLORS.muted} />
-            </Pressable>
-          ) : null}
-          <Pressable onPress={() => setFilterSheetOpen(true)} style={styles.filterBtn}>
-            <SlidersHorizontal size={16} color={COLORS.ink} />
-          </Pressable>
         </View>
 
-        {/* Quick example query */}
-        {activeChips.length === 0 ? (
-          <Pressable
-            onPress={() => {
-              const sample = 'Arabic-speaking food creator in Dubai under 50k followers';
-              setQuery(sample);
-              setFilters(parseNaturalLanguageSearch(sample));
-            }}
-            style={styles.examplePill}
-          >
-            <Sparkles size={13} color={COLORS.coral} />
-            <Text style={styles.exampleText} numberOfLines={1}>
-              Try: "Arabic-speaking food creator in Dubai under 50k followers"
-            </Text>
-          </Pressable>
-        ) : null}
-
-        {/* Parsed removable filter chips */}
         {activeChips.length > 0 ? (
-          <View style={styles.activeChipsWrap}>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.activeChipsRow}
+          >
             {activeChips.map((chip) => (
-              <Pressable
+              <SpringPressable
                 key={chip.key}
-                onPress={() => removeFilter(chip.key)}
+                onPress={() => clearFilterKey(chip.key)}
                 style={styles.removableChip}
               >
-                <Text style={styles.removableChipText}>{chip.label}</Text>
-                <X size={12} color={COLORS.white} />
-              </Pressable>
+                <Text style={[TYPE.captionSm, { color: COLORS.canvas }]}>{chip.label}</Text>
+                <X size={13} color={COLORS.canvas} />
+              </SpringPressable>
             ))}
-            <Pressable
-              onPress={() => {
-                setQuery('');
-                setFilters({});
-              }}
-              style={styles.clearBtn}
-            >
-              <Text style={styles.clearText}>Clear all</Text>
-            </Pressable>
-          </View>
+            <SpringPressable onPress={resetAll} style={styles.clearAllBtn}>
+              <Text style={[TYPE.captionSm, { color: COLORS.ink, textDecorationLine: 'underline' }]}>
+                Clear all
+              </Text>
+            </SpringPressable>
+          </ScrollView>
         ) : null}
 
-        <Text style={styles.countText}>
-          {results.length} creator{results.length === 1 ? '' : 's'} found
-        </Text>
+        <CategoryStrip
+          selected={filters.creator_type || 'all'}
+          onSelect={(val) =>
+            setFilters((prev) => ({
+              ...prev,
+              creator_type: val === 'all' ? undefined : val,
+            }))
+          }
+        />
+        <Hairline />
+      </View>
 
-        {/* Creator cards */}
-        {results.map(({ creator, score }) => (
-          <Card
-            key={creator.id}
-            onPress={() => router.push(`/creator/${creator.id}`)}
-            style={{ gap: 10 }}
-          >
-            <View style={styles.rowBetween}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <Avatar uri={creator.avatar} size={48} />
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.cardTitle}>{creator.name}</Text>
-                  <Text style={styles.cardSub}>
-                    {creator.handle} · {creator.platform} · {creator.location.city}
-                  </Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 112 }}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={() => {
+              setRefreshing(true);
+              setTimeout(() => setRefreshing(false), 360);
+            }}
+          />
+        }
+      >
+        {loading ? (
+          <View style={{ paddingHorizontal: 24, paddingTop: 24 }}>
+            <SkeletonCard />
+            <SkeletonCard />
+          </View>
+        ) : results.length === 0 ? (
+          <EmptyState
+            icon={<Compass size={26} color={COLORS.ink} />}
+            title="No creators match these filters"
+            subtitle="Try broadening the city, style, or budget range."
+            actionLabel="Reset filters"
+            onAction={resetAll}
+          />
+        ) : (
+          <>
+            {/* Best matches horizontal carousel */}
+            {activeChips.length === 0 ? (
+              <View style={{ marginTop: 24 }}>
+                <View style={styles.sectionHeader}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Sparkles size={16} color={COLORS.ink} />
+                    <Text style={TYPE.displaySm}>Best matches</Text>
+                  </View>
+                  <Text style={TYPE.captionSm}>For your café brief</Text>
                 </View>
-              </View>
-              <MatchBadge score={score} />
-            </View>
 
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {creator.verified_stats ? (
-                <VerifiedBadge />
-              ) : (
-                <BadgePill tone="neutral" label="Stats unverified" />
-              )}
-              <PermitBadge creator={creator} />
-              <RatingPill rating={creator.rating} count={creator.review_count} />
-            </View>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ paddingHorizontal: 24, gap: 16 }}
+                >
+                  {results.slice(0, 5).map(({ creator, score, range }) => (
+                    <CreatorCard
+                      key={`best_${creator.id}`}
+                      creator={creator}
+                      saved={savedCreatorIds.includes(creator.id)}
+                      onToggleSave={() => toggleSaveCreator(creator.id)}
+                      onPress={() => router.push(`/creator/${creator.id}`)}
+                      matchScore={score}
+                      suggestedRange={range}
+                      cardWidth={256}
+                    />
+                  ))}
+                </ScrollView>
+                <Hairline style={{ marginTop: 28 }} />
+              </View>
+            ) : null}
 
-            <PermitWarningBanner creator={creator} />
-
-            <View style={styles.statsStrip}>
-              <View style={styles.statCell}>
-                <Text style={styles.statVal}>{formatNumber(creator.followers)}</Text>
-                <Text style={styles.statKey}>Followers</Text>
-              </View>
-              <View style={styles.statCell}>
-                <Text style={styles.statVal}>{creator.engagement_rate}%</Text>
-                <Text style={styles.statKey}>Eng. rate</Text>
-              </View>
-              <View style={[styles.statCell, { flex: 1.5 }]}>
-                <Text style={styles.statVal}>
-                  {creator.suggested_range_aed[0].toLocaleString('en-US')}–
-                  {creator.suggested_range_aed[1].toLocaleString('en-US')} AED
-                </Text>
-                <Text style={styles.statKey}>Suggested / deliverable</Text>
+            {/* Main photo-first vertical feed */}
+            <View style={styles.feedSection}>
+              <Text style={[TYPE.caption, { color: COLORS.muted, marginBottom: 18 }]}>
+                {results.length} {results.length === 1 ? 'creator' : 'creators'} available
+              </Text>
+              <View style={[styles.grid, isTwoCol && styles.gridTwoCol]}>
+                {results.map(({ creator, score }) => (
+                  <CreatorCard
+                    key={creator.id}
+                    testID={`creator-card-${creator.id}`}
+                    creator={creator}
+                    saved={savedCreatorIds.includes(creator.id)}
+                    onToggleSave={() => toggleSaveCreator(creator.id)}
+                    onPress={() => router.push(`/creator/${creator.id}`)}
+                    matchScore={score}
+                    cardWidth={gridCardW}
+                  />
+                ))}
               </View>
             </View>
-          </Card>
-        ))}
+          </>
+        )}
 
         <DisclaimerFooter />
       </ScrollView>
 
-      {/* Filter Bottom Sheet (Neo Financial style) */}
+      {/* Full-screen Search Sheet with NL input + quick segments */}
       <BottomSheet
-        visible={filterSheetOpen}
-        onClose={() => setFilterSheetOpen(false)}
-        title="Filter creators"
-        subtitle="Combine niche, city, followers, engagement & verification"
+        visible={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        title="Search creators"
+        subtitle="Describe what you need in plain English or pick filters"
+        fullScreen
       >
-        <View style={{ gap: 16 }}>
-          <View style={{ gap: 8 }}>
-            <Text style={styles.sheetLabel}>Niche</Text>
-            <View style={styles.chipsWrap}>
-              {NICHES.map((n) => (
-                <FilterChip
-                  key={n}
-                  label={n}
-                  active={filters.niche === n}
-                  onPress={() =>
-                    setFilters((f) => ({ ...f, niche: f.niche === n ? undefined : n }))
-                  }
-                />
-              ))}
-            </View>
-          </View>
+        <AppTextInput
+          testID="discover-nl-search"
+          label="Natural-language search"
+          value={nlDraft}
+          onChangeText={setNlDraft}
+          placeholder="Arabic-speaking videographer in Dubai who can shoot café reels this week under 3,000 AED"
+          returnKeyType="search"
+          onSubmitEditing={() => applyNlQuery(nlDraft)}
+        />
 
-          <View style={{ gap: 8 }}>
-            <Text style={styles.sheetLabel}>Location</Text>
-            <View style={styles.chipsWrap}>
-              {CITIES.map((c) => (
-                <FilterChip
-                  key={c}
-                  label={c}
-                  active={filters.city === c}
-                  onPress={() =>
-                    setFilters((f) => ({ ...f, city: f.city === c ? undefined : c }))
-                  }
-                />
-              ))}
-            </View>
-          </View>
+        <SpringPressable
+          onPress={() =>
+            applyNlQuery(
+              'Arabic-speaking videographer in Dubai who can shoot café reels this week under 3,000 AED'
+            )
+          }
+          style={styles.examplePrompt}
+        >
+          <Sparkles size={14} color={COLORS.primary} />
+          <Text style={[TYPE.captionSm, { color: COLORS.ink, flex: 1 }]}>
+            Try: "Arabic-speaking videographer in Dubai who can shoot café reels this week under 3,000 AED"
+          </Text>
+        </SpringPressable>
 
-          <View style={{ gap: 8 }}>
-            <Text style={styles.sheetLabel}>Followers</Text>
-            <View style={styles.chipsWrap}>
-              <FilterChip
-                label="Nano (<10k)"
-                active={filters.maxFollowers === 10000}
-                onPress={() =>
-                  setFilters((f) => ({
-                    ...f,
-                    minFollowers: undefined,
-                    maxFollowers: f.maxFollowers === 10000 ? undefined : 10000,
-                  }))
-                }
-              />
-              <FilterChip
-                label="Under 50k"
-                active={filters.maxFollowers === 50000}
-                onPress={() =>
-                  setFilters((f) => ({
-                    ...f,
-                    minFollowers: undefined,
-                    maxFollowers: f.maxFollowers === 50000 ? undefined : 50000,
-                  }))
-                }
-              />
-              <FilterChip
-                label="Mid (50k+)"
-                active={filters.minFollowers === 50000}
-                onPress={() =>
-                  setFilters((f) => ({
-                    ...f,
-                    minFollowers: f.minFollowers === 50000 ? undefined : 50000,
-                    maxFollowers: undefined,
-                  }))
-                }
-              />
-            </View>
-          </View>
+        <Text style={[TYPE.caption, { marginTop: 24, marginBottom: 10 }]}>Creator type</Text>
+        <View style={styles.chipWrap}>
+          {(Object.keys(CREATOR_TYPE_LABELS) as CreatorType[]).map((t) => (
+            <FilterChip
+              key={t}
+              label={CREATOR_TYPE_LABELS[t]}
+              active={filters.creator_type === t}
+              onPress={() =>
+                setFilters((p) => ({
+                  ...p,
+                  creator_type: p.creator_type === t ? undefined : t,
+                }))
+              }
+            />
+          ))}
+        </View>
 
-          <View style={{ gap: 8 }}>
-            <Text style={styles.sheetLabel}>Language & trust</Text>
-            <View style={styles.chipsWrap}>
-              <FilterChip
-                label="Arabic (AR)"
-                active={filters.language === 'ar'}
-                onPress={() =>
-                  setFilters((f) => ({ ...f, language: f.language === 'ar' ? undefined : 'ar' }))
-                }
-              />
-              <FilterChip
-                label="English (EN)"
-                active={filters.language === 'en'}
-                onPress={() =>
-                  setFilters((f) => ({ ...f, language: f.language === 'en' ? undefined : 'en' }))
-                }
-              />
-              <FilterChip
-                label="Verified stats only"
-                active={Boolean(filters.verifiedOnly)}
-                onPress={() => setFilters((f) => ({ ...f, verifiedOnly: !f.verifiedOnly }))}
-              />
-              <FilterChip
-                label="Permit verified"
-                active={Boolean(filters.permitOnly)}
-                onPress={() => setFilters((f) => ({ ...f, permitOnly: !f.permitOnly }))}
-              />
-            </View>
-          </View>
+        <Text style={[TYPE.caption, { marginTop: 22, marginBottom: 10 }]}>Where</Text>
+        <View style={styles.chipWrap}>
+          {CITIES.map((city) => (
+            <FilterChip
+              key={city}
+              label={city}
+              active={(filters.city || 'All') === city}
+              onPress={() =>
+                setFilters((p) => ({ ...p, city: city === 'All' ? undefined : city }))
+              }
+            />
+          ))}
+        </View>
+
+        <View style={{ flexDirection: 'row', gap: 12, marginTop: 28 }}>
+          <Button label="Clear" variant="secondary" onPress={resetAll} style={{ flex: 1 }} />
+          <Button
+            testID="discover-search-submit"
+            label="Search"
+            variant="primary"
+            onPress={() => (nlDraft.trim() ? applyNlQuery(nlDraft) : setSearchOpen(false))}
+            style={{ flex: 1.5 }}
+          />
         </View>
       </BottomSheet>
-    </SafeAreaView>
+
+      {/* Filter Bottom Sheet (Styles, Language, Verification) */}
+      <BottomSheet
+        visible={filterOpen}
+        onClose={() => setFilterOpen(false)}
+        title="Filters"
+        subtitle="Narrow by content style, language & verification"
+      >
+        <Text style={[TYPE.caption, { marginBottom: 10 }]}>Content style</Text>
+        <View style={styles.chipWrap}>
+          {STYLES.map((st) => (
+            <FilterChip
+              key={st}
+              label={st}
+              active={filters.style === st}
+              onPress={() =>
+                setFilters((p) => ({ ...p, style: p.style === st ? undefined : st }))
+              }
+            />
+          ))}
+        </View>
+
+        <Text style={[TYPE.caption, { marginTop: 20, marginBottom: 10 }]}>Language</Text>
+        <View style={styles.chipWrap}>
+          <FilterChip
+            label="Arabic"
+            active={filters.language === 'ar'}
+            onPress={() =>
+              setFilters((p) => ({ ...p, language: p.language === 'ar' ? undefined : 'ar' }))
+            }
+          />
+          <FilterChip
+            label="English"
+            active={filters.language === 'en'}
+            onPress={() =>
+              setFilters((p) => ({ ...p, language: p.language === 'en' ? undefined : 'en' }))
+            }
+          />
+        </View>
+
+        <Text style={[TYPE.caption, { marginTop: 20, marginBottom: 10 }]}>Trust</Text>
+        <View style={styles.chipWrap}>
+          <FilterChip
+            label="ID verified only"
+            active={Boolean(filters.idVerifiedOnly)}
+            onPress={() =>
+              setFilters((p) => ({ ...p, idVerifiedOnly: !p.idVerifiedOnly }))
+            }
+          />
+          <FilterChip
+            label="Portfolio verified"
+            active={Boolean(filters.portfolioVerifiedOnly)}
+            onPress={() =>
+              setFilters((p) => ({ ...p, portfolioVerifiedOnly: !p.portfolioVerifiedOnly }))
+            }
+          />
+        </View>
+
+        <Button
+          label={`Show ${results.length} creators`}
+          variant="primary"
+          onPress={() => setFilterOpen(false)}
+          style={{ marginTop: 24 }}
+        />
+      </BottomSheet>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  scroll: { padding: 18, paddingBottom: 110, gap: 12 },
-  title: { fontFamily: FONTS.bold, fontSize: 28, color: COLORS.ink, letterSpacing: -0.5 },
-  subtitle: { fontFamily: FONTS.regular, fontSize: 14, color: COLORS.muted },
-  searchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 50,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  searchInput: {
+  container: {
     flex: 1,
-    fontFamily: FONTS.medium,
-    fontSize: 14,
-    color: COLORS.ink,
+    backgroundColor: COLORS.canvas,
   },
-  filterBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+  topBand: {
+    backgroundColor: COLORS.canvas,
   },
-  examplePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: COLORS.coralSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 10,
-  },
-  exampleText: {
-    flex: 1,
-    fontFamily: FONTS.medium,
-    fontSize: 12,
-    color: COLORS.coral,
-  },
-  activeChipsWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  activeChipsRow: {
+    paddingHorizontal: 24,
+    paddingTop: 12,
     gap: 8,
     alignItems: 'center',
   },
   removableChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 6,
     backgroundColor: COLORS.ink,
-    paddingHorizontal: 11,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderRadius: RADIUS.pill,
   },
-  removableChipText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.white },
-  clearBtn: { paddingHorizontal: 6, paddingVertical: 4 },
-  clearText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.coral },
-  countText: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.muted },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardTitle: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink },
-  cardSub: { fontFamily: FONTS.regular, fontSize: 12.5, color: COLORS.muted },
-  statsStrip: {
+  clearAllBtn: {
+    paddingHorizontal: 6,
+    paddingVertical: 6,
+  },
+  sectionHeader: {
+    paddingHorizontal: 24,
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: 10,
-    padding: 10,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  feedSection: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  grid: {
+    gap: 28,
+  },
+  gridTwoCol: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  examplePrompt: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: RADIUS.card,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
-  statCell: { flex: 1 },
-  statVal: { fontFamily: FONTS.bold, fontSize: 13, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  statKey: { fontFamily: FONTS.regular, fontSize: 11, color: COLORS.muted, marginTop: 1 },
-  sheetLabel: { fontFamily: FONTS.bold, fontSize: 14, color: COLORS.ink },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

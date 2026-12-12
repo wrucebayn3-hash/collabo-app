@@ -1,148 +1,119 @@
 import React, { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { router } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Mail, Sparkles } from 'lucide-react-native';
-import { COLORS, FONTS, RADIUS } from '@/theme/tokens';
-import { Card, PrimaryButton } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft } from 'lucide-react-native';
+import { COLORS, TYPE } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { isSupabaseConfigured } from '@/lib/integrations';
+import { AppTextInput, Button, FilterChip, Hairline, IconButtonCircle } from '@/components/ui';
+import { Role } from '@/types/models';
 
 export default function AuthScreen() {
-  const { t } = useTranslation();
-  const [email, setEmail] = useState('hello@qahwa.example');
+  const insets = useSafeAreaInsets();
+  const signInDemo = useAppStore((s) => s.signInDemo);
+  const [email, setEmail] = useState('layla@collabo.demo');
   const [password, setPassword] = useState('••••••••');
-  const enterDemoMode = useAppStore((s) => s.enterDemoMode);
+  const [role, setRole] = useState<Role>('influencer');
 
-  const handleContinue = (role: 'brand' | 'creator' = 'brand') => {
-    enterDemoMode(role);
+  const handleContinue = () => {
+    signInDemo(role, email);
     router.replace('/(tabs)');
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: Math.max(16, insets.top + 8) }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <IconButtonCircle
+          onPress={() => router.back()}
+          accessibilityLabel="Back"
+          icon={<ArrowLeft size={20} color={COLORS.ink} />}
+        />
 
-        <Text style={styles.title}>{t('auth.title')}</Text>
-        <Text style={styles.subtitle}>{t('auth.subtitle')}</Text>
+        <Text style={[TYPE.displayXl, { marginTop: 24 }]}>Log in to Collabo</Text>
+        <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
+          Demo mode works with zero keys. Pick a role to jump straight in.
+        </Text>
 
-        <Card style={{ gap: 12, marginTop: 20 }}>
-          <View style={styles.field}>
-            <Text style={styles.label}>{t('auth.email')}</Text>
-            <TextInput
-              value={email}
-              onChangeText={setEmail}
-              placeholder="name@company.ae"
-              autoCapitalize="none"
-              keyboardType="email-address"
-              style={styles.input}
-            />
-          </View>
-          <View style={styles.field}>
-            <Text style={styles.label}>{t('auth.password')}</Text>
-            <TextInput
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              style={styles.input}
-            />
-          </View>
-
-          <PrimaryButton
-            label={t('auth.continueEmail')}
-            variant="ink"
-            icon={<Mail size={16} color={COLORS.white} />}
-            onPress={() => handleContinue('brand')}
+        <View style={styles.roleRow}>
+          <FilterChip
+            label="Influencer"
+            active={role === 'influencer'}
+            onPress={() => setRole('influencer')}
           />
-
-          <PrimaryButton
-            label={t('auth.continueGoogle')}
-            variant="outline"
-            onPress={() => handleContinue('brand')}
+          <FilterChip
+            label="Creator"
+            active={role === 'creator'}
+            onPress={() => setRole('creator')}
           />
-
-          {!isSupabaseConfigured ? (
-            <Text style={styles.envHint}>
-              Running in local Demo Mode (no Supabase env keys configured).
-            </Text>
-          ) : null}
-        </Card>
-
-        <View style={styles.demoCard}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 }}>
-            <Sparkles size={15} color={COLORS.coral} />
-            <Text style={styles.demoTitle}>Instant Demo Accounts</Text>
-          </View>
-          <Text style={styles.demoSub}>{t('auth.demoHint')}</Text>
-          <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            <View style={{ flex: 1 }}>
-              <PrimaryButton
-                label="Qahwa & Co."
-                variant="coral"
-                onPress={() => handleContinue('brand')}
-              />
-            </View>
-            <View style={{ flex: 1 }}>
-              <PrimaryButton
-                label="@fatima.cafes"
-                variant="ink"
-                onPress={() => handleContinue('creator')}
-              />
-            </View>
-          </View>
+          <FilterChip
+            label="Brand"
+            active={role === 'brand'}
+            onPress={() => setRole('brand')}
+          />
         </View>
-      </View>
-    </SafeAreaView>
+
+        <AppTextInput
+          label="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          containerStyle={{ marginTop: 24 }}
+        />
+
+        <AppTextInput
+          label="Password"
+          value={password}
+          onChangeText={setPassword}
+          secureTextEntry
+          containerStyle={{ marginTop: 16 }}
+        />
+
+        <Button
+          label="Continue in demo mode"
+          variant="primary"
+          onPress={handleContinue}
+          style={{ marginTop: 24 }}
+        />
+
+        <Hairline style={{ marginVertical: 24 }} />
+
+        <Button
+          label="Set up a custom profile"
+          variant="secondary"
+          onPress={() => router.push('/onboarding')}
+        />
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  container: { flex: 1, padding: 20 },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    marginBottom: 16,
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
   },
-  title: { fontFamily: FONTS.bold, fontSize: 28, color: COLORS.ink, letterSpacing: -0.5 },
-  subtitle: { fontFamily: FONTS.regular, fontSize: 15, color: COLORS.muted, marginTop: 6 },
-  field: { gap: 6 },
-  label: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  input: {
-    height: 48,
-    borderRadius: RADIUS.input,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 15,
-    color: COLORS.ink,
+  content: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
   },
-  envHint: {
-    fontFamily: FONTS.regular,
-    fontSize: 11.5,
-    color: COLORS.muted,
-    textAlign: 'center',
-    marginTop: 4,
+  roleRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 20,
   },
-  demoCard: {
-    marginTop: 18,
-    backgroundColor: COLORS.coralSoft,
-    borderRadius: RADIUS.card,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#FFD5CC',
-  },
-  demoTitle: { fontFamily: FONTS.bold, fontSize: 15, color: COLORS.ink },
-  demoSub: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.muted, lineHeight: 18 },
 });

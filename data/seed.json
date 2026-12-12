@@ -193,7 +193,33 @@
       0.7,
       1.4
     ],
-    "range_spread": 0.2
+    "range_spread": 0.2,
+    "creator_services": {
+      "base_aed": {
+        "photo_session_hour": 500,
+        "reel_shoot": 800,
+        "reel_edit": 250,
+        "long_edit_minute": 120,
+        "ugc_video": 600,
+        "product_photo_set": 900,
+        "thumbnail_design": 150,
+        "script": 200,
+        "half_day_shoot": 1800,
+        "day_shoot": 3200
+      },
+      "tier_mult": {
+        "new": 0.8,
+        "rising": 1.0,
+        "pro": 1.4
+      },
+      "rush_mult": 1.3,
+      "usage_mult": {
+        "organic": 1.0,
+        "paid_ads": 1.5
+      },
+      "range_spread": 0.2,
+      "_note": "Indicative placeholder estimates for creator production services."
+    }
   },
   "creators": [
     {

@@ -1,296 +1,130 @@
 import React, { useState } from 'react';
 import {
-  Pressable,
-  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Briefcase, Camera, CheckCircle2, ShieldCheck } from 'lucide-react-native';
-import { COLORS, FONTS, RADIUS } from '@/theme/tokens';
-import { Card, FilterChip, PrimaryButton } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft } from 'lucide-react-native';
+import { COLORS, TYPE } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { Role } from '@/types/models';
+import { AppTextInput, Button, FilterChip, IconButtonCircle } from '@/components/ui';
+import { CreatorType, Role } from '@/types/models';
+import { CREATOR_TYPE_LABELS } from '@/lib/pricing';
 
-const NICHES = [
-  'Food & Dining',
-  'Fashion',
-  'Beauty',
-  'Fitness & Wellness',
-  'Travel & Hospitality',
-  'Tech & Gaming',
-  'Lifestyle & Family',
-  'Luxury',
-];
+const TYPES: CreatorType[] = ['videographer', 'photographer', 'editor', 'ugc', 'designer', 'writer'];
 
 export default function OnboardingScreen() {
-  const [step, setStep] = useState<'role' | 'setup'>('role');
-  const [pickedRole, setPickedRole] = useState<Role>('creator');
-
-  // Creator setup fields
-  const [selectedNiches, setSelectedNiches] = useState<string[]>(['Food & Dining']);
-  const [handle, setHandle] = useState('@fatima.cafes');
-  const [followers, setFollowers] = useState('18700');
-  const [startingPrice, setStartingPrice] = useState('1700');
-  const [permitNumber, setPermitNumber] = useState('AP-2026-100866');
-
-  // Brand setup fields
-  const [companyName, setCompanyName] = useState('Qahwa & Co.');
-  const [industry, setIndustry] = useState('Food & Dining');
-  const [city, setCity] = useState('Dubai');
-
+  const insets = useSafeAreaInsets();
   const completeOnboarding = useAppStore((s) => s.completeOnboarding);
+  const [role, setRole] = useState<Role>('influencer');
+  const [creatorType, setCreatorType] = useState<CreatorType>('videographer');
+  const [city, setCity] = useState('Dubai');
+  const [handle, setHandle] = useState('@layla.eats.dxb');
+  const [permit, setPermit] = useState('AP-2026-100237');
+  const [gear, setGear] = useState('Sony FX3 · 35mm f/1.4 GM · RS4 Pro');
 
-  const toggleNiche = (n: string) => {
-    setSelectedNiches((prev) =>
-      prev.includes(n) ? prev.filter((x) => x !== n) : [...prev, n]
-    );
-  };
-
-  const finish = () => {
-    if (pickedRole === 'creator') {
-      completeOnboarding('creator', {
-        niches: selectedNiches.length ? selectedNiches : ['Food & Dining'],
-        handle: handle.startsWith('@') ? handle : `@${handle}`,
-        followers: parseInt(followers, 10) || 18700,
-        starting_price_aed: parseInt(startingPrice, 10) || 1700,
-        permit_number: permitNumber.trim() || null,
-      });
+  const handleFinish = () => {
+    if (role === 'creator') {
+      completeOnboarding('creator', { creator_type: creatorType, city, gear });
+    } else if (role === 'influencer') {
+      completeOnboarding('influencer', { handle, permit_number: permit || null });
     } else {
-      completeOnboarding('brand', {
-        company_name: companyName.trim() || 'Qahwa & Co.',
-        industry,
-        city,
-      });
+      completeOnboarding('brand', { city });
     }
     router.replace('/(tabs)');
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.container}>
-        <Pressable
-          onPress={() => (step === 'setup' ? setStep('role') : router.back())}
-          style={styles.backBtn}
-        >
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
+    <KeyboardAvoidingView
+      style={[styles.container, { paddingTop: Math.max(16, insets.top + 8) }]}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
+        <IconButtonCircle
+          onPress={() => router.back()}
+          accessibilityLabel="Back"
+          icon={<ArrowLeft size={20} color={COLORS.ink} />}
+        />
 
-        {step === 'role' ? (
-          <>
-            <Text style={styles.title}>Choose your account type</Text>
-            <Text style={styles.subtitle}>
-              You can switch between Brand & Creator anytime in demo mode.
-            </Text>
+        <Text style={[TYPE.displayXl, { marginTop: 20 }]}>Set up your profile</Text>
+        <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 6 }]}>
+          Tell us who you are so we can tailor matches and pricing.
+        </Text>
 
-            <View style={{ gap: 14, marginTop: 22 }}>
-              <Pressable
-                onPress={() => setPickedRole('creator')}
-                style={[styles.roleCard, pickedRole === 'creator' && styles.roleCardActive]}
-              >
-                <View style={[styles.roleIcon, { backgroundColor: COLORS.coralSoft }]}>
-                  <Camera size={24} color={COLORS.coral} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.roleTitle}>Creator</Text>
-                  <Text style={styles.roleDesc}>
-                    Influencer, UGC creator, photographer, or videographer getting paid via escrow.
-                  </Text>
-                </View>
-                {pickedRole === 'creator' ? (
-                  <CheckCircle2 size={22} color={COLORS.coral} />
-                ) : (
-                  <View style={styles.radioEmpty} />
-                )}
-              </Pressable>
+        <View style={styles.chipRow}>
+          <FilterChip label="Influencer" active={role === 'influencer'} onPress={() => setRole('influencer')} />
+          <FilterChip label="Creator" active={role === 'creator'} onPress={() => setRole('creator')} />
+          <FilterChip label="Brand" active={role === 'brand'} onPress={() => setRole('brand')} />
+        </View>
 
-              <Pressable
-                onPress={() => setPickedRole('brand')}
-                style={[styles.roleCard, pickedRole === 'brand' && styles.roleCardActive]}
-              >
-                <View style={[styles.roleIcon, { backgroundColor: COLORS.greenSoft }]}>
-                  <Briefcase size={24} color={COLORS.green} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.roleTitle}>Brand or Agency</Text>
-                  <Text style={styles.roleDesc}>
-                    Discover verified UAE/GCC creators, post briefs, negotiate, and fund escrow safely.
-                  </Text>
-                </View>
-                {pickedRole === 'brand' ? (
-                  <CheckCircle2 size={22} color={COLORS.coral} />
-                ) : (
-                  <View style={styles.radioEmpty} />
-                )}
-              </Pressable>
-            </View>
-
-            <View style={{ marginTop: 28 }}>
-              <PrimaryButton label="Continue" variant="ink" onPress={() => setStep('setup')} />
-            </View>
-          </>
-        ) : pickedRole === 'creator' ? (
-          <>
-            <Text style={styles.title}>Creator setup</Text>
-            <Text style={styles.subtitle}>Tell brands your niche, stats, and UAE permit.</Text>
-
-            <Card style={{ gap: 14, marginTop: 18 }}>
-              <Text style={styles.label}>Your niches</Text>
-              <View style={styles.chipsWrap}>
-                {NICHES.map((n) => (
+        {role === 'creator' ? (
+          <View style={{ marginTop: 20, gap: 16 }}>
+            <View>
+              <Text style={[TYPE.caption, { marginBottom: 10 }]}>Your craft</Text>
+              <View style={styles.chipRow}>
+                {TYPES.map((t) => (
                   <FilterChip
-                    key={n}
-                    label={n}
-                    active={selectedNiches.includes(n)}
-                    onPress={() => toggleNiche(n)}
+                    key={t}
+                    label={CREATOR_TYPE_LABELS[t]}
+                    active={creatorType === t}
+                    onPress={() => setCreatorType(t)}
                   />
                 ))}
               </View>
-
-              <View style={styles.field}>
-                <Text style={styles.label}>Primary TikTok / Instagram handle</Text>
-                <TextInput value={handle} onChangeText={setHandle} style={styles.input} />
-              </View>
-
-              <View style={{ flexDirection: 'row', gap: 10 }}>
-                <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={styles.label}>Followers</Text>
-                  <TextInput
-                    value={followers}
-                    onChangeText={setFollowers}
-                    keyboardType="numeric"
-                    style={styles.input}
-                  />
-                </View>
-                <View style={[styles.field, { flex: 1 }]}>
-                  <Text style={styles.label}>Starting rate (AED)</Text>
-                  <TextInput
-                    value={startingPrice}
-                    onChangeText={setStartingPrice}
-                    keyboardType="numeric"
-                    style={styles.input}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.field}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  <ShieldCheck size={15} color={COLORS.green} />
-                  <Text style={styles.label}>UAE Advertiser Permit # (optional)</Text>
-                </View>
-                <TextInput
-                  value={permitNumber}
-                  onChangeText={setPermitNumber}
-                  placeholder="AP-2026-XXXXXX"
-                  style={styles.input}
-                />
-              </View>
-            </Card>
-
-            <View style={{ marginTop: 22 }}>
-              <PrimaryButton label="Launch Creator workspace" variant="coral" onPress={finish} />
             </View>
-          </>
+            <AppTextInput label="Base city" value={city} onChangeText={setCity} />
+            <AppTextInput label="Gear & software" value={gear} onChangeText={setGear} />
+          </View>
+        ) : role === 'influencer' ? (
+          <View style={{ marginTop: 20, gap: 16 }}>
+            <AppTextInput label="Primary handle" value={handle} onChangeText={setHandle} />
+            <AppTextInput label="City" value={city} onChangeText={setCity} />
+            <AppTextInput
+              label="UAE Advertiser Permit (optional)"
+              value={permit}
+              onChangeText={setPermit}
+              placeholder="AP-2026-XXXXXX"
+            />
+          </View>
         ) : (
-          <>
-            <Text style={styles.title}>Brand setup</Text>
-            <Text style={styles.subtitle}>Set up your company profile to post campaigns.</Text>
-
-            <Card style={{ gap: 14, marginTop: 18 }}>
-              <View style={styles.field}>
-                <Text style={styles.label}>Company name</Text>
-                <TextInput value={companyName} onChangeText={setCompanyName} style={styles.input} />
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.label}>Industry</Text>
-                <View style={styles.chipsWrap}>
-                  {NICHES.slice(0, 6).map((n) => (
-                    <FilterChip
-                      key={n}
-                      label={n}
-                      active={industry === n}
-                      onPress={() => setIndustry(n)}
-                    />
-                  ))}
-                </View>
-              </View>
-              <View style={styles.field}>
-                <Text style={styles.label}>City</Text>
-                <TextInput value={city} onChangeText={setCity} style={styles.input} />
-              </View>
-            </Card>
-
-            <View style={{ marginTop: 22 }}>
-              <PrimaryButton label="Launch Brand workspace" variant="coral" onPress={finish} />
-            </View>
-          </>
+          <View style={{ marginTop: 20, gap: 16 }}>
+            <AppTextInput label="City" value={city} onChangeText={setCity} />
+          </View>
         )}
+
+        <Button
+          label="Finish setup"
+          variant="primary"
+          onPress={handleFinish}
+          style={{ marginTop: 28 }}
+        />
       </ScrollView>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  container: { padding: 20, paddingBottom: 40 },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    marginBottom: 16,
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
   },
-  title: { fontFamily: FONTS.bold, fontSize: 28, color: COLORS.ink, letterSpacing: -0.5 },
-  subtitle: { fontFamily: FONTS.regular, fontSize: 15, color: COLORS.muted, marginTop: 6 },
-  roleCard: {
+  content: {
+    paddingHorizontal: 24,
+    paddingBottom: 40,
+  },
+  chipRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: COLORS.white,
-    borderRadius: 18,
-    padding: 18,
-    borderWidth: 2,
-    borderColor: COLORS.line,
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
   },
-  roleCardActive: {
-    borderColor: COLORS.coral,
-    backgroundColor: '#FFFDFC',
-  },
-  roleIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  roleTitle: { fontFamily: FONTS.bold, fontSize: 17, color: COLORS.ink },
-  roleDesc: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.muted, marginTop: 3, lineHeight: 18 },
-  radioEmpty: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    borderWidth: 2,
-    borderColor: '#D4CFC5',
-  },
-  field: { gap: 6 },
-  label: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  input: {
-    height: 46,
-    borderRadius: RADIUS.input,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 15,
-    color: COLORS.ink,
-  },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

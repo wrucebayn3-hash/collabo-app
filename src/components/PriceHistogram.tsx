@@ -1,7 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { Sparkles } from 'lucide-react-native';
-import { COLORS, FONTS } from '@/theme/tokens';
+import { COLORS, FONTS, RADIUS, TYPE } from '@/theme/tokens';
 import { buildPriceHistogram } from '@/lib/pricing';
 
 export function PriceHistogram({
@@ -20,15 +19,13 @@ export function PriceHistogram({
   return (
     <View style={[styles.wrap, compact && styles.wrapCompact]}>
       <View style={styles.topRow}>
-        <View style={styles.labelRow}>
-          <Sparkles size={13} color={COLORS.coral} />
-          <Text style={styles.label}>
-            Suggested:{' '}
-            <Text style={styles.money}>
-              {lo.toLocaleString('en-US')}–{hi.toLocaleString('en-US')} AED
-            </Text>
+        <Text style={styles.label}>
+          Suggested:{' '}
+          <Text style={styles.money}>
+            {lo.toLocaleString('en-US')}–{hi.toLocaleString('en-US')} AED
           </Text>
-        </View>
+          <Text style={styles.indicative}> · Indicative</Text>
+        </Text>
         {currentPrice ? (
           <Text
             style={[
@@ -36,23 +33,23 @@ export function PriceHistogram({
               {
                 color:
                   currentPrice >= lo && currentPrice <= hi
-                    ? COLORS.green
+                    ? COLORS.trust
                     : currentPrice < lo
-                    ? COLORS.amber
-                    : COLORS.coral,
+                    ? COLORS.escrowText
+                    : COLORS.ink,
               },
             ]}
           >
             {currentPrice >= lo && currentPrice <= hi
-              ? 'Fair market'
+              ? 'In band'
               : currentPrice < lo
-              ? 'Below band'
-              : 'Above band'}
+              ? 'Below'
+              : 'Above'}
           </Text>
         ) : null}
       </View>
 
-      <View style={[styles.barsRow, { height: compact ? 28 : 42 }]}>
+      <View style={[styles.barsRow, { height: compact ? 28 : 44 }]}>
         {bars.map((b, idx) => (
           <View key={idx} style={styles.barSlot}>
             <View
@@ -60,7 +57,8 @@ export function PriceHistogram({
                 styles.bar,
                 {
                   height: `${Math.round(b.height * 100)}%`,
-                  backgroundColor: b.inBand ? COLORS.coral : '#E5DFD5',
+                  backgroundColor: b.inBand ? COLORS.primary : COLORS.ink,
+                  opacity: b.inBand ? 1 : 0.16,
                 },
               ]}
             />
@@ -71,8 +69,8 @@ export function PriceHistogram({
       {!compact ? (
         <View style={styles.axisRow}>
           <Text style={styles.axisText}>AED {bars[0]?.value.toLocaleString('en-US')}</Text>
-          <Text style={[styles.axisText, { color: COLORS.coral, fontFamily: FONTS.semibold }]}>
-            Market band
+          <Text style={[styles.axisText, { color: COLORS.primary, fontFamily: FONTS.semibold }]}>
+            Typical range
           </Text>
           <Text style={styles.axisText}>
             AED {bars[bars.length - 1]?.value.toLocaleString('en-US')}
@@ -85,41 +83,40 @@ export function PriceHistogram({
 
 const styles = StyleSheet.create({
   wrap: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 12,
+    backgroundColor: COLORS.canvas,
+    borderRadius: RADIUS.card,
+    padding: 14,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: COLORS.hairline,
   },
   wrapCompact: {
-    padding: 9,
+    padding: 10,
   },
   topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
+    marginBottom: 10,
     gap: 8,
   },
-  labelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
+  label: {
+    ...TYPE.captionSm,
+    color: COLORS.muted,
     flexShrink: 1,
   },
-  label: {
-    fontFamily: FONTS.medium,
-    fontSize: 12.5,
-    color: COLORS.muted,
-  },
   money: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.semibold,
     color: COLORS.ink,
     fontVariant: ['tabular-nums'],
   },
+  indicative: {
+    fontFamily: FONTS.regular,
+    color: COLORS.mutedSoft,
+    fontSize: 12,
+  },
   fitText: {
     fontFamily: FONTS.semibold,
-    fontSize: 11.5,
+    fontSize: 12,
   },
   barsRow: {
     flexDirection: 'row',
@@ -138,11 +135,11 @@ const styles = StyleSheet.create({
   axisRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 6,
+    marginTop: 8,
   },
   axisText: {
     fontFamily: FONTS.regular,
-    fontSize: 10.5,
+    fontSize: 11,
     color: COLORS.muted,
     fontVariant: ['tabular-nums'],
   },

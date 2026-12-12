@@ -1,125 +1,146 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
-import { useTranslation } from 'react-i18next';
 import {
   Briefcase,
   Compass,
   Handshake,
   Home,
-  MessageSquare,
+  MessageCircle,
   Plus,
   User,
 } from 'lucide-react-native';
 import { COLORS, FONTS } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { isHirerRole } from '@/types/models';
+import { hapticSelection } from '@/lib/haptics';
 
 export default function TabsLayout() {
-  const { t } = useTranslation();
   const role = useAppStore((s) => s.role);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
-  const activeCreatorId = useAppStore((s) => s.activeCreatorId);
   const notifications = useAppStore((s) => s.notifications);
+  const activeUserId = useAppStore((s) => s.getActiveUserId());
+  const isHirer = isHirerRole(role);
 
-  const currentUserId = role === 'brand' ? activeBrandId : activeCreatorId;
-  const unreadCount = notifications.filter((n) => n.user_id === currentUserId && !n.read).length;
+  const unreadCount = notifications.filter(
+    (n) => !n.read && n.user_id === activeUserId
+  ).length;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: COLORS.coral,
+        tabBarActiveTintColor: COLORS.primary,
         tabBarInactiveTintColor: COLORS.muted,
         tabBarStyle: {
-          backgroundColor: COLORS.white,
-          borderTopColor: COLORS.line,
+          backgroundColor: COLORS.canvas,
+          borderTopColor: COLORS.hairline,
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 84 : 68,
+          height: Platform.OS === 'ios' ? 84 : 64,
           paddingTop: 8,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 10,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          elevation: 0,
         },
-        tabBarLabelStyle: {
-          fontFamily: FONTS.semibold,
-          fontSize: 11,
-        },
+        tabBarLabel: ({ focused, children }) => (
+          <Text
+            style={[
+              styles.tabLabel,
+              {
+                color: focused ? COLORS.ink : COLORS.muted,
+                fontFamily: focused ? FONTS.semibold : FONTS.medium,
+              },
+            ]}
+          >
+            {children}
+          </Text>
+        ),
       }}
     >
       <Tabs.Screen
         name="index"
+        listeners={{ tabPress: () => hapticSelection() }}
         options={{
-          title: t('tabs.home'),
-          tabBarIcon: ({ color, size }) => <Home size={size - 2} color={color} />,
-        }}
-      />
-
-      <Tabs.Screen
-        name="jobs"
-        options={{
-          title: t('tabs.jobs'),
-          href: role === 'creator' ? '/(tabs)/jobs' : null,
-          tabBarIcon: ({ color, size }) => <Briefcase size={size - 2} color={color} />,
+          title: 'Home',
+          tabBarIcon: ({ color, focused }) => (
+            <Home size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
 
       <Tabs.Screen
         name="discover"
+        listeners={{ tabPress: () => hapticSelection() }}
         options={{
-          title: t('tabs.discover'),
-          href: role === 'brand' ? '/(tabs)/discover' : null,
-          tabBarIcon: ({ color, size }) => <Compass size={size - 2} color={color} />,
+          title: 'Discover',
+          href: isHirer ? '/discover' : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Compass size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="jobs"
+        listeners={{ tabPress: () => hapticSelection() }}
+        options={{
+          title: 'Briefs',
+          href: !isHirer ? '/jobs' : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Briefcase size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
 
       <Tabs.Screen
         name="post-trigger"
         options={{
-          title: t('tabs.post'),
-          href: role === 'brand' ? '/(tabs)/post-trigger' : null,
+          title: 'Brief',
+          href: isHirer ? '/post-job' : null,
           tabBarIcon: () => (
-            <View style={styles.plusBtn}>
-              <Plus size={18} color={COLORS.white} strokeWidth={2.8} />
+            <View style={styles.plusWrap}>
+              <Plus size={18} color={COLORS.ink} strokeWidth={2.4} />
             </View>
           ),
-        }}
-        listeners={{
-          tabPress: (e) => {
-            e.preventDefault();
-            router.push('/post-job');
-          },
         }}
       />
 
       <Tabs.Screen
         name="inbox"
+        listeners={{ tabPress: () => hapticSelection() }}
         options={{
-          title: t('tabs.inbox'),
-          tabBarIcon: ({ color, size }) => (
-            <View>
-              <MessageSquare size={size - 2} color={color} />
-              {unreadCount > 0 ? (
-                <View style={styles.badge}>
-                  <Text style={styles.badgeText}>{unreadCount > 9 ? '9+' : unreadCount}</Text>
-                </View>
-              ) : null}
-            </View>
+          title: 'Inbox',
+          tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: COLORS.primary,
+            color: COLORS.onPrimary,
+            fontSize: 10,
+            fontFamily: FONTS.bold,
+          },
+          tabBarIcon: ({ color, focused }) => (
+            <MessageCircle size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
           ),
         }}
       />
 
       <Tabs.Screen
         name="deals"
+        listeners={{ tabPress: () => hapticSelection() }}
         options={{
-          title: t('tabs.deals'),
-          tabBarIcon: ({ color, size }) => <Handshake size={size - 2} color={color} />,
+          title: 'Deals',
+          tabBarIcon: ({ color, focused }) => (
+            <Handshake size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
 
       <Tabs.Screen
         name="profile"
+        listeners={{ tabPress: () => hapticSelection() }}
         options={{
-          title: t('tabs.profile'),
-          href: role === 'creator' ? '/(tabs)/profile' : null,
-          tabBarIcon: ({ color, size }) => <User size={size - 2} color={color} />,
+          title: 'Profile',
+          href: !isHirer ? '/profile' : null,
+          tabBarIcon: ({ color, focused }) => (
+            <User size={22} color={color} strokeWidth={focused ? 2.2 : 1.7} />
+          ),
         }}
       />
     </Tabs>
@@ -127,29 +148,17 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  plusBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: COLORS.coral,
+  tabLabel: {
+    fontSize: 11,
+    marginTop: 2,
+  },
+  plusWrap: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: COLORS.ink,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  badge: {
-    position: 'absolute',
-    top: -4,
-    right: -8,
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: COLORS.coral,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 3,
-  },
-  badgeText: {
-    fontFamily: FONTS.bold,
-    fontSize: 9.5,
-    color: COLORS.white,
   },
 });

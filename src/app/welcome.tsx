@@ -1,282 +1,309 @@
 import React, { useState } from 'react';
-import { Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useTranslation } from 'react-i18next';
-import { ShieldCheck, Sparkles, Wallet, Globe } from 'lucide-react-native';
-import { COLORS, FONTS, RADIUS, SHADOW } from '@/theme/tokens';
-import { PrimaryButton } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowRight, Check } from 'lucide-react-native';
+import {
+  COLORS,
+  FONTS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+} from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { setAppLanguage } from '@/i18n';
-
-const SLIDES = [
-  {
-    key: 'creator',
-    badge: 'FOR CREATORS',
-    icon: Wallet,
-    accent: COLORS.coral,
-    soft: COLORS.coralSoft,
-    titleKey: 'welcome.slide1Title',
-    bodyKey: 'welcome.slide1Body',
-    stat: 'AED 0 chased invoices · 3-day auto-release',
-  },
-  {
-    key: 'brand',
-    badge: 'FOR BRANDS',
-    icon: ShieldCheck,
-    accent: COLORS.green,
-    soft: COLORS.greenSoft,
-    titleKey: 'welcome.slide2Title',
-    bodyKey: 'welcome.slide2Body',
-    stat: 'Benchmark-verified ER · UAE Advertiser Permit ready',
-  },
-  {
-    key: 'escrow',
-    badge: 'ALL IN ONE PLACE',
-    icon: Sparkles,
-    accent: COLORS.amber,
-    soft: COLORS.amberSoft,
-    titleKey: 'welcome.slide3Title',
-    bodyKey: 'welcome.slide3Body',
-    stat: 'AI price bands · Auto-contract · Safe AED escrow',
-  },
-];
+import { Button, SpringPressable } from '@/components/ui';
+import { ROLE_PHOTOS, WELCOME_HERO_PHOTO } from '@/lib/seedLoader';
+import { hapticSelection } from '@/lib/haptics';
 
 export default function WelcomeScreen() {
-  const { t } = useTranslation();
-  const [slideIdx, setSlideIdx] = useState(0);
-  const language = useAppStore((s) => s.language);
-  const setLanguage = useAppStore((s) => s.setLanguage);
+  const insets = useSafeAreaInsets();
   const enterDemoMode = useAppStore((s) => s.enterDemoMode);
+  const [selected, setSelected] = useState<'influencer' | 'creator'>('influencer');
 
-  const slide = SLIDES[slideIdx];
-  const Icon = slide.icon;
-
-  const toggleLang = () => {
-    const next = language === 'en' ? 'ar' : 'en';
-    setLanguage(next);
-    setAppLanguage(next);
+  const handleContinue = () => {
+    enterDemoMode(selected);
+    router.replace('/(tabs)');
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.container}>
-        {/* Top bar */}
-        <View style={styles.topBar}>
-          <View style={styles.brandMark}>
-            <View style={styles.logoDot} />
-            <Text style={styles.logoText}>{t('appName')}</Text>
-            <View style={styles.uaeTag}>
-              <Text style={styles.uaeTagText}>UAE</Text>
-            </View>
-          </View>
-          <Pressable onPress={toggleLang} style={styles.langBtn}>
-            <Globe size={14} color={COLORS.ink} />
-            <Text style={styles.langText}>{language === 'en' ? 'العربية' : 'EN'}</Text>
-          </Pressable>
-        </View>
-
-        {/* Hero Carousel Card */}
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: Math.max(28, insets.bottom + 16) }}
+      >
+        {/* Full-bleed editorial photography hero */}
         <View style={styles.heroWrap}>
-          <Pressable
-            onPress={() => setSlideIdx((slideIdx + 1) % SLIDES.length)}
-            style={styles.heroCard}
-          >
-            <View style={[styles.iconCircle, { backgroundColor: slide.soft }]}>
-              <Icon size={34} color={slide.accent} strokeWidth={2.2} />
+          <Image
+            source={{ uri: WELCOME_HERO_PHOTO }}
+            placeholder={{ blurhash: IMAGE_BLURHASH }}
+            transition={300}
+            contentFit="cover"
+            style={styles.heroPhoto}
+          />
+          <View style={styles.heroScrim} />
+          <View style={[styles.heroTop, { paddingTop: Math.max(18, insets.top + 10) }]}>
+            <View style={styles.brandMark}>
+              <Text style={styles.brandMarkText}>Collabo</Text>
             </View>
-            <Text style={[styles.slideBadge, { color: slide.accent }]}>{slide.badge}</Text>
-            <Text style={styles.slideTitle}>{t(slide.titleKey)}</Text>
-            <Text style={styles.slideBody}>{t(slide.bodyKey)}</Text>
+            <Pressable
+              onPress={() => router.push('/auth')}
+              style={styles.signInPill}
+            >
+              <Text style={styles.signInText}>Sign in</Text>
+            </Pressable>
+          </View>
 
-            <View style={styles.statStrip}>
-              <Text style={styles.statText}>{slide.stat}</Text>
-            </View>
-          </Pressable>
-
-          {/* Dots */}
-          <View style={styles.dots}>
-            {SLIDES.map((s, idx) => (
-              <Pressable
-                key={s.key}
-                onPress={() => setSlideIdx(idx)}
-                style={[styles.dot, idx === slideIdx && styles.dotActive]}
-              />
-            ))}
+          <View style={styles.heroBottom}>
+            <Text style={styles.heroTitle}>
+              Find trusted creators to make your content.
+            </Text>
+            <Text style={styles.heroSubtitle}>
+              Photographers, videographers & editors. Agree a deal, pay safely through escrow.
+            </Text>
           </View>
         </View>
 
-        {/* CTAs */}
-        <View style={styles.ctaStack}>
-          <PrimaryButton
+        {/* Role picker: 2 big bordered 14px cards */}
+        <View style={styles.body}>
+          <Text style={[TYPE.caption, { color: COLORS.muted, marginBottom: 12 }]}>
+            Choose how you want to explore
+          </Text>
+
+          <View style={styles.roleList}>
+            <SpringPressable
+              testID="welcome-influencer-card"
+              onPress={() => {
+                hapticSelection();
+                setSelected('influencer');
+              }}
+              style={[
+                styles.roleCard,
+                selected === 'influencer' && styles.roleCardSelected,
+              ]}
+            >
+              <Image
+                source={{ uri: ROLE_PHOTOS.influencer }}
+                placeholder={{ blurhash: IMAGE_BLURHASH }}
+                contentFit="cover"
+                style={styles.rolePhoto}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={TYPE.titleMd}>I'm an influencer</Text>
+                <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 3 }]}>
+                  Verified creators, clear prices, protected payments. No more DM chaos.
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.radio,
+                  selected === 'influencer' && styles.radioSelected,
+                ]}
+              >
+                {selected === 'influencer' ? (
+                  <Check size={13} color={COLORS.canvas} strokeWidth={3} />
+                ) : null}
+              </View>
+            </SpringPressable>
+
+            <SpringPressable
+              testID="welcome-creator-card"
+              onPress={() => {
+                hapticSelection();
+                setSelected('creator');
+              }}
+              style={[
+                styles.roleCard,
+                selected === 'creator' && styles.roleCardSelected,
+              ]}
+            >
+              <Image
+                source={{ uri: ROLE_PHOTOS.creator }}
+                placeholder={{ blurhash: IMAGE_BLURHASH }}
+                contentFit="cover"
+                style={styles.rolePhoto}
+              />
+              <View style={{ flex: 1 }}>
+                <Text style={TYPE.titleMd}>I'm a creator</Text>
+                <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 3 }]}>
+                  Get paid for every shoot. The money is held before you press record.
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.radio,
+                  selected === 'creator' && styles.radioSelected,
+                ]}
+              >
+                {selected === 'creator' ? (
+                  <Check size={13} color={COLORS.canvas} strokeWidth={3} />
+                ) : null}
+              </View>
+            </SpringPressable>
+          </View>
+
+          <Button
+            testID={selected === 'influencer' ? 'welcome-influencer-cta' : 'welcome-creator-cta'}
+            label={
+              selected === 'influencer'
+                ? 'Continue as @layla.eats.dxb'
+                : 'Continue as @yara.films'
+            }
+            variant="primary"
+            onPress={handleContinue}
+            icon={<ArrowRight size={17} color={COLORS.onPrimary} />}
+            style={{ marginTop: 20 }}
+          />
+
+          <Pressable
             testID="welcome-brand-cta"
-            label={t('welcome.imBrand')}
-            variant="coral"
             onPress={() => {
               enterDemoMode('brand');
               router.replace('/(tabs)');
             }}
-          />
-          <PrimaryButton
-            testID="welcome-creator-cta"
-            label={t('welcome.imCreator')}
-            variant="ink"
-            onPress={() => {
-              enterDemoMode('creator');
-              router.replace('/(tabs)');
-            }}
-          />
-          <View style={styles.footerLinks}>
-            <Pressable onPress={() => router.push('/auth')}>
-              <Text style={styles.linkText}>{t('welcome.signIn')} / Email</Text>
-            </Pressable>
-            <Text style={{ color: COLORS.muted }}>·</Text>
-            <Pressable onPress={() => router.push('/onboarding')}>
-              <Text style={styles.linkText}>Custom setup</Text>
-            </Pressable>
-          </View>
+            style={styles.brandLinkWrap}
+          >
+            <Text style={styles.brandLink}>
+              Hiring for a business? <Text style={styles.brandLinkUnderline}>Join as a brand</Text>
+            </Text>
+          </Pressable>
         </View>
-      </View>
-    </SafeAreaView>
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
   container: {
     flex: 1,
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 20,
-    justifyContent: 'space-between',
-  },
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  brandMark: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  logoDot: {
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: COLORS.coral,
-  },
-  logoText: {
-    fontFamily: FONTS.bold,
-    fontSize: 22,
-    color: COLORS.ink,
-    letterSpacing: -0.5,
-  },
-  uaeTag: {
-    backgroundColor: COLORS.inkSoft,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 6,
-  },
-  uaeTagText: {
-    fontFamily: FONTS.bold,
-    fontSize: 10,
-    color: COLORS.ink,
-  },
-  langBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.white,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: RADIUS.pill,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  langText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 12.5,
-    color: COLORS.ink,
+    backgroundColor: COLORS.canvas,
   },
   heroWrap: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 18,
+    width: '100%',
+    height: 370,
+    position: 'relative',
+    backgroundColor: COLORS.ink,
   },
-  heroCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 24,
-    padding: 24,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    ...SHADOW,
+  heroPhoto: {
+    width: '100%',
+    height: '100%',
   },
-  iconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
+  heroScrim: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(16, 16, 18, 0.42)',
+  },
+  heroTop: {
+    position: 'absolute',
+    top: 0,
+    left: 24,
+    right: 24,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 18,
+    justifyContent: 'space-between',
   },
-  slideBadge: {
+  brandMark: {
+    backgroundColor: 'rgba(255,255,255,0.94)',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+  },
+  brandMarkText: {
     fontFamily: FONTS.bold,
-    fontSize: 11.5,
-    letterSpacing: 1,
-    marginBottom: 8,
-  },
-  slideTitle: {
-    fontFamily: FONTS.bold,
-    fontSize: 27,
-    lineHeight: 33,
-    color: COLORS.ink,
-    letterSpacing: -0.5,
-    marginBottom: 10,
-  },
-  slideBody: {
-    fontFamily: FONTS.regular,
     fontSize: 15,
-    lineHeight: 22,
-    color: COLORS.muted,
-    marginBottom: 18,
-  },
-  statStrip: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  statText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 12.5,
     color: COLORS.ink,
+    letterSpacing: -0.3,
   },
-  dots: {
+  signInPill: {
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: RADIUS.pill,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+  },
+  signInText: {
+    fontFamily: FONTS.medium,
+    fontSize: 13,
+    color: COLORS.canvas,
+  },
+  heroBottom: {
+    position: 'absolute',
+    bottom: 24,
+    left: 24,
+    right: 24,
+  },
+  heroTitle: {
+    ...TYPE.displayXl,
+    color: COLORS.canvas,
+  },
+  heroSubtitle: {
+    ...TYPE.bodySm,
+    color: 'rgba(255,255,255,0.88)',
+    marginTop: 8,
+    lineHeight: 20,
+  },
+  body: {
+    paddingHorizontal: 24,
+    paddingTop: 24,
+  },
+  roleList: {
+    gap: 12,
+  },
+  roleCard: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#DDD8CE',
-  },
-  dotActive: {
-    width: 24,
-    backgroundColor: COLORS.coral,
-  },
-  ctaStack: {
-    gap: 10,
-  },
-  footerLinks: {
-    flexDirection: 'row',
-    justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
-    marginTop: 6,
+    gap: 14,
+    padding: 14,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
   },
-  linkText: {
-    fontFamily: FONTS.semibold,
-    fontSize: 13.5,
+  roleCardSelected: {
+    borderWidth: 2,
+    borderColor: COLORS.ink,
+    padding: 13,
+  },
+  rolePhoto: {
+    width: 60,
+    height: 60,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  radio: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  radioSelected: {
+    backgroundColor: COLORS.ink,
+    borderColor: COLORS.ink,
+  },
+  brandLinkWrap: {
+    alignItems: 'center',
+    paddingVertical: 16,
+  },
+  brandLink: {
+    ...TYPE.bodySm,
     color: COLORS.muted,
+  },
+  brandLinkUnderline: {
+    color: COLORS.ink,
+    fontFamily: FONTS.medium,
+    textDecorationLine: 'underline',
   },
 });

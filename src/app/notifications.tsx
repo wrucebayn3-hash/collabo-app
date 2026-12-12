@@ -1,96 +1,81 @@
-import React from 'react';
-import { Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Bell, CheckCheck } from 'lucide-react-native';
-import { COLORS, FONTS } from '@/theme/tokens';
-import { BadgePill, Card } from '@/components/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft, Bell } from 'lucide-react-native';
+import { COLORS, TYPE } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import {
+  EmptyState,
+  Hairline,
+  IconButtonCircle,
+  SpringPressable,
+} from '@/components/ui';
 
 export default function NotificationsScreen() {
-  const role = useAppStore((s) => s.role);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
-  const activeCreatorId = useAppStore((s) => s.activeCreatorId);
+  const insets = useSafeAreaInsets();
   const notifications = useAppStore((s) => s.notifications);
   const markAllNotificationsRead = useAppStore((s) => s.markAllNotificationsRead);
 
-  const uid = role === 'brand' ? activeBrandId : activeCreatorId;
-  const mine = notifications.filter((n) => n.user_id === uid);
+  useEffect(() => {
+    markAllNotificationsRead();
+  }, []);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
-        <Text style={styles.topTitle}>Notifications</Text>
-        <Pressable onPress={markAllNotificationsRead} style={styles.readBtn}>
-          <CheckCheck size={16} color={COLORS.coral} />
-        </Pressable>
+    <View style={[styles.container, { paddingTop: Math.max(16, insets.top + 8) }]}>
+      <View style={styles.header}>
+        <IconButtonCircle
+          onPress={() => router.back()}
+          accessibilityLabel="Back"
+          icon={<ArrowLeft size={20} color={COLORS.ink} />}
+        />
+        <Text style={TYPE.displaySm}>Notifications</Text>
       </View>
+      <Hairline />
 
-      <ScrollView contentContainerStyle={styles.scroll}>
-        {mine.length === 0 ? (
-          <Card style={{ alignItems: 'center', paddingVertical: 30, gap: 8 }}>
-            <Bell size={26} color={COLORS.muted} />
-            <Text style={styles.title}>All caught up</Text>
-            <Text style={styles.body}>Offers, escrow updates, and reviews appear here.</Text>
-          </Card>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 80 }}>
+        {notifications.length === 0 ? (
+          <EmptyState
+            icon={<Bell size={24} color={COLORS.ink} />}
+            title="All caught up"
+            subtitle="Offers, escrow updates, and deliveries will appear here."
+          />
         ) : (
-          mine.map((n) => (
-            <Card
-              key={n.id}
-              onPress={() => {
-                if (n.deal_id) router.push(`/deal/${n.deal_id}`);
-                else if (n.conversation_id) router.push(`/chat/${n.conversation_id}`);
-              }}
-              style={{
-                gap: 5,
-                borderColor: n.read ? COLORS.line : COLORS.coral,
-              }}
-            >
-              <View style={styles.rowBetween}>
-                <Text style={styles.title}>{n.title}</Text>
-                {!n.read ? <BadgePill tone="coral" label="New" /> : null}
-              </View>
-              <Text style={styles.body}>{n.body}</Text>
-            </Card>
+          notifications.map((n) => (
+            <View key={n.id}>
+              <SpringPressable
+                onPress={() => {
+                  if (n.deal_id) router.push(`/deal/${n.deal_id}`);
+                  else if (n.conversation_id) router.push(`/chat/${n.conversation_id}`);
+                }}
+                style={styles.row}
+              >
+                <Text style={TYPE.titleMd}>{n.title}</Text>
+                <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 3 }]}>{n.body}</Text>
+              </SpringPressable>
+              <Hairline style={{ marginLeft: 24 }} />
+            </View>
           ))
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  topBar: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  header: {
+    paddingHorizontal: 24,
+    paddingBottom: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: 12,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
+  row: {
+    paddingHorizontal: 24,
+    paddingVertical: 16,
   },
-  readBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.coralSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  topTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  scroll: { padding: 18, paddingBottom: 90, gap: 10 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontFamily: FONTS.bold, fontSize: 14.5, color: COLORS.ink, flex: 1 },
-  body: { fontFamily: FONTS.regular, fontSize: 13.5, color: COLORS.muted, lineHeight: 19 },
 });

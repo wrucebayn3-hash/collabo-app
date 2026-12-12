@@ -1,23 +1,46 @@
-export type Role = 'creator' | 'brand';
+export type Role = 'influencer' | 'brand' | 'creator';
+export type HirerRole = 'influencer' | 'brand';
+
+export function isHirerRole(role: Role): role is HirerRole {
+  return role === 'influencer' || role === 'brand';
+}
 
 export type PlatformType = 'instagram' | 'tiktok' | 'youtube';
-export type TierType = 'nano' | 'micro' | 'mid';
+export type InfluencerTier = 'nano' | 'micro' | 'mid';
 
-export type DeliverableType =
-  | 'story'
-  | 'post'
-  | 'reel'
-  | 'tiktok'
-  | 'short'
-  | 'video'
+export type CreatorType =
+  | 'videographer'
+  | 'photographer'
+  | 'editor'
+  | 'ugc'
+  | 'designer'
+  | 'writer';
+
+export type CreatorTier = 'new' | 'rising' | 'pro';
+
+export type ServiceKey =
+  | 'photo_session_hour'
+  | 'reel_shoot'
+  | 'reel_edit'
+  | 'long_edit_minute'
   | 'ugc_video'
-  | 'photo_set';
+  | 'product_photo_set'
+  | 'thumbnail_design'
+  | 'script'
+  | 'half_day_shoot'
+  | 'day_shoot';
 
-export type UsageRights =
-  | 'organic_only'
-  | 'paid_ads_30d'
-  | 'paid_ads_90d'
-  | 'perpetual';
+export type ServiceUnit =
+  | 'per_hour'
+  | 'per_reel'
+  | 'per_edit'
+  | 'per_video'
+  | 'per_design'
+  | 'per_script'
+  | 'half_day'
+  | 'day';
+
+export type UsageRights = 'organic' | 'paid_ads';
 
 export type OfferStatus = 'pending' | 'accepted' | 'declined' | 'countered';
 
@@ -33,11 +56,30 @@ export type DealStatus =
 
 export type EscrowState = 'none' | 'held' | 'released' | 'refunded';
 
-export interface PlatformStat {
-  platform: PlatformType;
-  handle: string;
-  followers: number;
-  engagement_rate: number;
+export interface BenchmarkEntry {
+  followers: [number, number];
+  typical: [number, number];
+  median: number;
+  verify: [number, number];
+}
+
+export interface CreatorServicesPricing {
+  base_aed: Record<ServiceKey, number>;
+  tier_mult: Record<CreatorTier, number>;
+  rush_mult: number;
+  usage_mult: Record<UsageRights, number>;
+  range_spread: number;
+}
+
+export interface CreatorService {
+  id: string;
+  creator_id: string;
+  title: string;
+  type: ServiceKey;
+  unit: ServiceUnit;
+  price_aed: number;
+  turnaround_days: number;
+  includes: string[];
 }
 
 export interface PortfolioItem {
@@ -47,34 +89,56 @@ export interface PortfolioItem {
   type: 'photo' | 'video';
   title: string;
   tags: string[];
+  credit?: string;
+  credit_verified?: boolean;
   sort_order: number;
 }
 
-export interface CreatorPackage {
-  id: string;
-  creator_id: string;
-  title: string;
-  deliverables: string;
-  price_aed: number;
-  turnaround_days: number;
+export interface WorkCredit {
+  handle: string;
+  label: string;
+  verified: boolean;
 }
 
-export interface TopPost {
-  title: string;
-  type: DeliverableType;
-  engagement_rate: number;
-}
-
+/** Production talent (supply side) */
 export interface Creator {
   id: string;
   name: string;
   handle: string;
   avatar: string;
+  creator_type: CreatorType;
+  services: CreatorService[];
+  styles: string[];
+  city: string;
+  country: 'AE' | 'SA' | 'Remote';
+  travels_to: string[];
+  languages: string[];
+  gear: string;
+  tier: CreatorTier;
+  rating: number;
+  reviews_count: number;
+  deals_done: number;
+  response_time: string;
+  id_verified: boolean;
+  portfolio_verified: boolean;
+  starting_price_aed: number;
+  starting_unit: string;
+  day_rate_aed: number;
   bio: string;
+  portfolio: PortfolioItem[];
+  credits: WorkCredit[];
+}
+
+/** Primary hirer: influencers with verified audiences */
+export interface Influencer {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+  cover_image: string;
   platform: PlatformType;
-  platforms: PlatformStat[];
   niches: string[];
-  tier: TierType;
+  tier: InfluencerTier;
   followers: number;
   engagement_rate: number;
   benchmark_band: [number, number];
@@ -84,15 +148,10 @@ export interface Creator {
   audience_locations: Record<string, number>;
   permit_number: string | null;
   permit_verified: boolean;
-  starting_price_aed: number;
-  suggested_range_aed: [number, number];
-  top_posts: TopPost[];
-  packages: CreatorPackage[];
-  portfolio: PortfolioItem[];
-  rating: number;
-  review_count: number;
+  bio: string;
 }
 
+/** Secondary hirer: brands & businesses */
 export interface Brand {
   id: string;
   company_name: string;
@@ -100,34 +159,53 @@ export interface Brand {
   city: string;
   website: string;
   logo_url: string;
+  cover_image: string;
 }
 
-export interface Job {
+/** Brief posted by an influencer or brand */
+export interface Brief {
   id: string;
-  brand_id: string;
+  hirer_id: string;
+  hirer_role: HirerRole;
   title: string;
   description: string;
-  niche: string;
+  creator_type: CreatorType;
+  style: string;
   deliverables: string;
-  deliverable_type: DeliverableType;
-  deliverable_qty: number;
+  service_keys: ServiceKey[];
+  qty: number;
+  shoot_date: string;
+  location: string;
+  remote: boolean;
   budget_min: number;
   budget_max: number;
   deadline_days: number;
-  location: string;
+  rush: boolean;
+  usage: UsageRights;
   language: string;
-  status: 'open' | 'in_progress' | 'closed';
+  style_references: string[];
+  cover_image: string;
+  status: 'open' | 'in_progress' | 'completed';
   created_at: string;
 }
 
 export interface Application {
   id: string;
-  job_id: string;
+  brief_id: string;
   creator_id: string;
   pitch: string;
   proposed_price: number;
   status: 'pending' | 'shortlisted' | 'accepted' | 'declined';
   created_at: string;
+}
+
+export interface Conversation {
+  id: string;
+  hirer_id: string;
+  hirer_role: HirerRole;
+  creator_id: string;
+  brief_id: string | null;
+  updated_at: string;
 }
 
 export interface Offer {
@@ -150,18 +228,11 @@ export interface Message {
   type: 'text' | 'offer' | 'counter_offer' | 'system';
   body: string;
   offer_id: string | null;
+  sending?: boolean;
   created_at: string;
 }
 
-export interface Conversation {
-  id: string;
-  brand_id: string;
-  creator_id: string;
-  job_id: string | null;
-  updated_at: string;
-}
-
-export interface DeliverableUpload {
+export interface Deliverable {
   id: string;
   deal_id: string;
   file_url: string;
@@ -173,22 +244,25 @@ export interface DeliverableUpload {
 
 export interface Deal {
   id: string;
-  offer_id: string | null;
-  job_id: string | null;
-  brand_id: string;
+  offer_id: string;
+  brief_id: string | null;
+  hirer_id: string;
+  hirer_role: HirerRole;
   creator_id: string;
-  amount_aed: number;
+  title: string;
   deliverables: string;
   deadline: string;
   usage_rights: UsageRights;
+  amount_aed: number;
   status: DealStatus;
   escrow_state: EscrowState;
   stripe_payment_intent_id: string | null;
   funded_at: string | null;
   delivered_at: string | null;
   auto_release_at: string | null;
-  revision_note: string | null;
-  deliverable_uploads: DeliverableUpload[];
+  deliverables_uploaded: Deliverable[];
+  revision_notes: string[];
+  credit_approved?: boolean;
   created_at: string;
 }
 
@@ -197,6 +271,8 @@ export interface Review {
   deal_id: string | null;
   from_user: string;
   from_name: string;
+  from_handle?: string;
+  from_avatar: string;
   to_user: string;
   rating: number;
   comment: string;
@@ -207,24 +283,25 @@ export interface Review {
 export interface AppNotification {
   id: string;
   user_id: string;
-  type: 'offer' | 'counter_offer' | 'funded' | 'delivered' | 'revision' | 'paid' | 'application' | 'review';
+  type: 'offer' | 'counter' | 'funded' | 'delivered' | 'revision' | 'paid' | 'application' | 'review';
   title: string;
   body: string;
-  deal_id: string | null;
-  conversation_id: string | null;
+  deal_id?: string;
+  conversation_id?: string;
   read: boolean;
   created_at: string;
 }
 
 export interface SearchFilters {
-  niche?: string;
+  query: string;
+  creator_type?: CreatorType;
+  style?: string;
   city?: string;
   language?: string;
-  maxFollowers?: number;
-  minFollowers?: number;
-  minEr?: number;
+  tier?: CreatorTier;
   maxPrice?: number;
-  verifiedOnly?: boolean;
-  permitOnly?: boolean;
-  platform?: PlatformType;
+  minRating?: number;
+  idVerifiedOnly?: boolean;
+  portfolioVerifiedOnly?: boolean;
+  thisWeek?: boolean;
 }

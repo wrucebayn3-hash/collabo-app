@@ -1,41 +1,38 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { ArrowLeftRight, CheckCircle2, Info, AlertTriangle } from 'lucide-react-native';
-import { COLORS, FONTS, RADIUS, SHADOW } from '@/theme/tokens';
+import { COLORS, ELEVATION, FONTS, RADIUS } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
+import { isHirerRole } from '@/types/models';
 import { hapticLight } from '@/lib/haptics';
+import { SpringPressable } from '@/components/ui';
 
-export function FloatingRoleSwitcher({ bottomOffset = 82 }: { bottomOffset?: number }) {
+export function FloatingRoleSwitcher({ bottomOffset = 78 }: { bottomOffset?: number }) {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const role = useAppStore((s) => s.role);
   const switchDemoRole = useAppStore((s) => s.switchDemoRole);
 
   if (!isAuthenticated) return null;
 
+  const isHirer = isHirerRole(role);
+
   return (
-    <Pressable
+    <SpringPressable
       testID="demo-role-switcher"
       onPress={() => {
         hapticLight();
         switchDemoRole();
       }}
-      style={({ pressed }) => [
-        styles.rolePill,
-        { bottom: bottomOffset },
-        pressed && { opacity: 0.9, transform: [{ scale: 0.97 }] },
-      ]}
+      style={[styles.rolePill, { bottom: bottomOffset }]}
     >
-      <View
-        style={[
-          styles.dot,
-          { backgroundColor: role === 'brand' ? COLORS.coral : COLORS.green },
-        ]}
-      />
       <Text style={styles.roleText}>
-        Viewing as {role === 'brand' ? 'Brand' : 'Creator'}
+        {isHirer ? 'Influencer' : 'Creator'}
       </Text>
-      <ArrowLeftRight size={13} color={COLORS.white} />
-    </Pressable>
+      <ArrowLeftRight size={12} color={COLORS.canvas} strokeWidth={2.2} />
+      <Text style={styles.roleTextMuted}>
+        {isHirer ? 'Creator' : 'Influencer'}
+      </Text>
+    </SpringPressable>
   );
 }
 
@@ -53,11 +50,11 @@ export function ToastBanner() {
 
   const icon =
     toast.tone === 'success' ? (
-      <CheckCircle2 size={18} color={COLORS.green} />
+      <CheckCircle2 size={17} color={COLORS.trust} />
     ) : toast.tone === 'warning' ? (
-      <AlertTriangle size={18} color={COLORS.amber} />
+      <AlertTriangle size={17} color="#F5A524" />
     ) : (
-      <Info size={18} color={COLORS.coral} />
+      <Info size={17} color={COLORS.canvas} />
     );
 
   return (
@@ -74,15 +71,15 @@ export function ToastBanner() {
 export function ConfettiBurst({ visible }: { visible: boolean }) {
   if (!visible) return null;
   const pieces = [
-    { left: '8%', top: '12%', bg: COLORS.coral, rot: '18deg' },
-    { left: '22%', top: '8%', bg: COLORS.green, rot: '-25deg' },
-    { left: '38%', top: '15%', bg: COLORS.amber, rot: '42deg' },
-    { left: '54%', top: '7%', bg: COLORS.coral, rot: '-12deg' },
-    { left: '70%', top: '14%', bg: COLORS.green, rot: '30deg' },
-    { left: '86%', top: '10%', bg: COLORS.amber, rot: '-35deg' },
-    { left: '15%', top: '26%', bg: COLORS.amber, rot: '50deg' },
-    { left: '46%', top: '23%', bg: COLORS.green, rot: '-18deg' },
-    { left: '78%', top: '25%', bg: COLORS.coral, rot: '22deg' },
+    { left: '8%', top: '12%', bg: COLORS.primary, rot: '18deg' },
+    { left: '22%', top: '8%', bg: COLORS.trust, rot: '-25deg' },
+    { left: '38%', top: '15%', bg: COLORS.ink, rot: '42deg' },
+    { left: '54%', top: '7%', bg: COLORS.primary, rot: '-12deg' },
+    { left: '70%', top: '14%', bg: COLORS.trust, rot: '30deg' },
+    { left: '86%', top: '10%', bg: COLORS.ink, rot: '-35deg' },
+    { left: '15%', top: '26%', bg: COLORS.primary, rot: '50deg' },
+    { left: '46%', top: '23%', bg: COLORS.trust, rot: '-18deg' },
+    { left: '78%', top: '25%', bg: COLORS.primary, rot: '22deg' },
   ];
 
   return (
@@ -108,53 +105,51 @@ export function ConfettiBurst({ visible }: { visible: boolean }) {
 const styles = StyleSheet.create({
   rolePill: {
     position: 'absolute',
-    right: 14,
+    left: 16,
     zIndex: 40,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
+    gap: 6,
     backgroundColor: COLORS.ink,
     paddingHorizontal: 13,
     paddingVertical: 9,
     borderRadius: RADIUS.pill,
-    ...SHADOW,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    ...ELEVATION,
   },
   roleText: {
     fontFamily: FONTS.semibold,
     fontSize: 12,
-    color: COLORS.white,
+    color: COLORS.canvas,
+  },
+  roleTextMuted: {
+    fontFamily: FONTS.regular,
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.68)',
   },
   toast: {
     position: 'absolute',
     top: 14,
-    left: 14,
-    right: 14,
+    left: 16,
+    right: 16,
     zIndex: 99,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    ...SHADOW,
+    backgroundColor: COLORS.ink,
+    borderRadius: RADIUS.card,
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+    ...ELEVATION,
   },
   toastTitle: {
-    fontFamily: FONTS.bold,
-    fontSize: 13.5,
-    color: COLORS.ink,
+    fontFamily: FONTS.semibold,
+    fontSize: 14,
+    color: COLORS.canvas,
   },
   toastBody: {
     fontFamily: FONTS.regular,
-    fontSize: 12,
-    color: COLORS.muted,
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,0.75)',
     marginTop: 1,
   },
   confettiWrap: {

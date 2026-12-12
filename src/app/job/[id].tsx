@@ -1,233 +1,251 @@
-import React, { useState } from 'react';
-import {
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Calendar, Globe, MapPin, ShieldCheck } from 'lucide-react-native';
-import { COLORS, FONTS, formatAED, RADIUS } from '@/theme/tokens';
-import { Avatar, BadgePill, Card, MatchBadge, PrimaryButton } from '@/components/ui';
-import { BottomSheet } from '@/components/BottomSheet';
-import { PriceHistogram } from '@/components/PriceHistogram';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeft, Calendar, MapPin, ShieldCheck } from 'lucide-react-native';
+import {
+  COLORS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+  formatAED,
+  formatNumber,
+} from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { computeMatchScore } from '@/lib/matching';
-import { suggestPrice } from '@/lib/pricing';
-import { hapticSuccess } from '@/lib/haptics';
+import { CREATOR_TYPE_SINGULAR, getBenchmarkNarrative, suggestServicePrice } from '@/lib/pricing';
+import {
+  AppTextInput,
+  Avatar,
+  Button,
+  DisclaimerFooter,
+  Hairline,
+  IconButtonCircle,
+  PermitBadge,
+  StickyFooterBar,
+  VerifiedBadge,
+} from '@/components/ui';
+import { PriceHistogram } from '@/components/PriceHistogram';
+import { BottomSheet } from '@/components/BottomSheet';
 
-export default function JobDetailScreen() {
+export default function BriefDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const jobs = useAppStore((s) => s.jobs);
-  const brands = useAppStore((s) => s.brands);
+  const insets = useSafeAreaInsets();
+  const briefs = useAppStore((s) => s.briefs);
   const creators = useAppStore((s) => s.creators);
+  const influencers = useAppStore((s) => s.influencers);
+  const brands = useAppStore((s) => s.brands);
   const activeCreatorId = useAppStore((s) => s.activeCreatorId);
-  const applyToJob = useAppStore((s) => s.applyToJob);
-  const applications = useAppStore((s) => s.applications);
+  const applyToBrief = useAppStore((s) => s.applyToBrief);
 
-  const job = jobs.find((j) => j.id === id) || jobs[0];
-  const brand = brands.find((b) => b.id === job.brand_id);
-  const me = creators.find((c) => c.id === activeCreatorId) || creators[17];
+  const brief = briefs.find((b) => b.id === id) || briefs[0];
+  const creator = creators.find((c) => c.id === activeCreatorId) || creators[0];
+  const inf =
+    brief.hirer_role === 'influencer'
+      ? influencers.find((i) => i.id === brief.hirer_id)
+      : undefined;
+  const brand =
+    brief.hirer_role === 'brand' ? brands.find((b) => b.id === brief.hirer_id) : undefined;
 
-  const score = computeMatchScore(me, job);
-  const [sugLo, sugHi] = suggestPrice(
-    me.platform,
-    me.followers,
-    me.engagement_rate,
-    job.niche,
-    job.deliverable_type,
-    job.deliverable_qty
+  const [lo, hi] = useMemo(
+    () =>
+      suggestServicePrice({
+        services: brief.service_keys,
+        tier: creator.tier,
+        qty: brief.qty,
+        rush: brief.rush,
+        usage: brief.usage,
+      }),
+    [brief, creator.tier]
   );
 
   const [applyOpen, setApplyOpen] = useState(false);
   const [pitch, setPitch] = useState(
-    `Hi ${brand?.company_name || 'team'}! I'm a Dubai ${job.niche.toLowerCase()} creator (${me.engagement_rate}% ER) and would love to shoot ${job.deliverables} for this launch.`
+    `Available for ${brief.shoot_date}! I'll bring my full lighting & audio kit and deliver clean edits within 48 hours.`
   );
-  const [priceStr, setPriceStr] = useState(String(Math.round((sugLo + sugHi) / 2 / 50) * 50));
+  const [price, setPrice] = useState(String(Math.round((lo + hi) / 2 / 50) * 50));
 
-  const alreadyApplied = applications.some(
-    (a) => a.job_id === job.id && a.creator_id === me.id
-  );
-
-  const submitApplication = () => {
-    const price = parseInt(priceStr.replace(/[^0-9]/g, ''), 10) || sugLo;
-    applyToJob(job.id, pitch.trim(), price);
-    hapticSuccess();
+  const handleApply = () => {
+    const val = parseInt(price.replace(/[^\d]/g, ''), 10) || lo;
+    applyToBrief(brief.id, pitch, val);
     setApplyOpen(false);
+    router.back();
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
-        <Text style={styles.topTitle}>Campaign brief</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <MatchBadge score={score} />
-          <BadgePill tone="ink" label={job.niche} />
-          <BadgePill tone="green" label="Escrow protected" icon={<ShieldCheck size={12} color={COLORS.green} />} />
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 140 }}
+      >
+        <View style={styles.coverWrap}>
+          <Image
+            source={{ uri: brief.cover_image }}
+            placeholder={{ blurhash: IMAGE_BLURHASH }}
+            contentFit="cover"
+            style={{ width: '100%', height: 240 }}
+          />
+          <View style={[styles.topBar, { top: Math.max(14, insets.top + 8) }]}>
+            <IconButtonCircle
+              overPhoto
+              onPress={() => router.back()}
+              accessibilityLabel="Back"
+              icon={<ArrowLeft size={20} color={COLORS.ink} />}
+            />
+          </View>
         </View>
 
-        <Text style={styles.title}>{job.title}</Text>
+        <View style={styles.section}>
+          <Text style={TYPE.captionSm}>
+            {CREATOR_TYPE_SINGULAR[brief.creator_type]} · {brief.style}
+          </Text>
+          <Text style={[TYPE.displayLg, { marginTop: 6 }]}>{brief.title}</Text>
 
-        {brand ? (
-          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <Avatar uri={brand.logo_url} size={44} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.brandName}>{brand.company_name}</Text>
-              <Text style={styles.metaText}>{brand.industry} · {brand.city}</Text>
-            </View>
-          </Card>
-        ) : null}
-
-        <Card style={{ gap: 12 }}>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Budget</Text>
-            <Text style={styles.money}>
-              {formatAED(job.budget_min)}–{job.budget_max.toLocaleString('en-US')}
+          <View style={styles.metaRow}>
+            <MapPin size={16} color={COLORS.muted} />
+            <Text style={TYPE.bodySm}>
+              {brief.location} · {brief.shoot_date}
             </Text>
           </View>
-          <View style={styles.infoRow}>
-            <Text style={styles.infoLabel}>Deliverables</Text>
-            <Text style={styles.infoVal}>{job.deliverables}</Text>
+          <View style={styles.metaRow}>
+            <Calendar size={16} color={COLORS.muted} />
+            <Text style={TYPE.bodySm}>
+              Deliverables: {brief.deliverables} · Due in {brief.deadline_days} days
+            </Text>
           </View>
-          <View style={styles.infoRow}>
-            <View style={styles.iconLabel}>
-              <MapPin size={14} color={COLORS.muted} />
-              <Text style={styles.infoLabel}>Location</Text>
-            </View>
-            <Text style={styles.infoVal}>{job.location}</Text>
+          <View style={styles.metaRow}>
+            <ShieldCheck size={16} color={COLORS.muted} />
+            <Text style={TYPE.bodySm}>
+              Usage: {brief.usage === 'paid_ads' ? 'Paid ads rights' : 'Organic posting'}
+            </Text>
           </View>
-          <View style={styles.infoRow}>
-            <View style={styles.iconLabel}>
-              <Globe size={14} color={COLORS.muted} />
-              <Text style={styles.infoLabel}>Language</Text>
-            </View>
-            <Text style={styles.infoVal}>{job.language.toUpperCase()}</Text>
-          </View>
-          <View style={styles.infoRow}>
-            <View style={styles.iconLabel}>
-              <Calendar size={14} color={COLORS.muted} />
-              <Text style={styles.infoLabel}>Timeline</Text>
-            </View>
-            <Text style={styles.infoVal}>{job.deadline_days} days</Text>
-          </View>
-        </Card>
+        </View>
 
-        <PriceHistogram lo={sugLo} hi={sugHi} />
+        <Hairline style={{ marginVertical: 24 }} />
 
-        <Card style={{ gap: 8 }}>
-          <Text style={styles.sectionTitle}>About this brief</Text>
-          <Text style={styles.bodyText}>{job.description}</Text>
-        </Card>
+        {/* Hirer card (Influencer with verified stats + permit, or Brand) */}
+        <View style={styles.section}>
+          <Text style={[TYPE.titleMd, { marginBottom: 12 }]}>Posted by</Text>
+          <View style={styles.hirerCard}>
+            <Avatar uri={inf ? inf.avatar : brand?.logo_url || ''} size={48} />
+            <View style={{ flex: 1 }}>
+              <Text style={TYPE.titleMd}>
+                {inf ? inf.name : brand?.company_name || 'Hirer'}
+              </Text>
+              <Text style={TYPE.captionSm}>
+                {inf
+                  ? `${inf.handle} · ${formatNumber(inf.followers)} followers · ${inf.engagement_rate}% ER`
+                  : `${brand?.industry} · ${brand?.city}`}
+              </Text>
+              {inf ? (
+                <>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+                    {inf.verified_stats ? <VerifiedBadge label="Verified stats" /> : null}
+                    <PermitBadge influencer={inf} />
+                  </View>
+                  <Text style={[TYPE.captionSm, { marginTop: 6 }]}>
+                    {getBenchmarkNarrative(inf.platform, inf.followers, inf.engagement_rate)}
+                  </Text>
+                </>
+              ) : null}
+            </View>
+          </View>
+        </View>
+
+        <Hairline style={{ marginVertical: 24 }} />
+
+        <View style={styles.section}>
+          <Text style={TYPE.titleMd}>Brief details</Text>
+          <Text style={[TYPE.bodyMd, { marginTop: 8 }]}>{brief.description}</Text>
+
+          <View style={{ marginTop: 20 }}>
+            <PriceHistogram lo={lo} hi={hi} />
+          </View>
+        </View>
+
+        <DisclaimerFooter />
       </ScrollView>
 
-      <View style={styles.stickyBar}>
-        <PrimaryButton
-          label={alreadyApplied ? 'Applied ✓' : 'Apply now'}
-          variant={alreadyApplied ? 'green' : 'coral'}
-          disabled={alreadyApplied}
-          onPress={() => setApplyOpen(true)}
-        />
-      </View>
+      <StickyFooterBar
+        testID="brief-apply-cta"
+        priceText={`${formatAED(brief.budget_min)}–${brief.budget_max.toLocaleString('en-US')}`}
+        subtitleText={`${brief.deliverables} · ${brief.shoot_date}`}
+        ctaLabel="Apply"
+        onPress={() => setApplyOpen(true)}
+      />
 
       <BottomSheet
         visible={applyOpen}
         onClose={() => setApplyOpen(false)}
-        title="Apply to campaign"
-        subtitle={job.title}
+        title="Apply to brief"
+        subtitle={brief.title}
       >
-        <View style={{ gap: 14 }}>
-          <PriceHistogram
-            lo={sugLo}
-            hi={sugHi}
-            currentPrice={parseInt(priceStr, 10) || undefined}
-          />
+        <PriceHistogram
+          lo={lo}
+          hi={hi}
+          currentPrice={parseInt(price.replace(/[^\d]/g, ''), 10) || undefined}
+        />
 
-          <View style={{ gap: 6 }}>
-            <Text style={styles.label}>Proposed price (AED)</Text>
-            <TextInput
-              value={priceStr}
-              onChangeText={setPriceStr}
-              keyboardType="numeric"
-              style={styles.input}
-            />
-          </View>
+        <AppTextInput
+          label="Your proposed price (AED)"
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="numeric"
+          containerStyle={{ marginTop: 18 }}
+        />
 
-          <View style={{ gap: 6 }}>
-            <Text style={styles.label}>Your pitch</Text>
-            <TextInput
-              value={pitch}
-              onChangeText={setPitch}
-              multiline
-              numberOfLines={4}
-              style={[styles.input, { height: 100, textAlignVertical: 'top', paddingTop: 12 }]}
-            />
-          </View>
+        <AppTextInput
+          label="Pitch & availability"
+          value={pitch}
+          onChangeText={setPitch}
+          multiline
+          containerStyle={{ marginTop: 14 }}
+        />
 
-          <PrimaryButton label="Send application" variant="coral" onPress={submitApplication} />
-        </View>
+        <Button
+          label="Submit application"
+          variant="primary"
+          onPress={handleApply}
+          style={{ marginTop: 22 }}
+        />
       </BottomSheet>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  coverWrap: {
+    width: '100%',
+    height: 240,
+    backgroundColor: COLORS.surfaceSoft,
+    position: 'relative',
+  },
   topBar: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
+  },
+  section: {
+    paddingHorizontal: 24,
+    paddingTop: 20,
+  },
+  metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: 8,
+    marginTop: 10,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  topTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  scroll: { padding: 18, paddingBottom: 110, gap: 14 },
-  title: { fontFamily: FONTS.bold, fontSize: 25, color: COLORS.ink, letterSpacing: -0.4 },
-  brandName: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink },
-  metaText: { fontFamily: FONTS.regular, fontSize: 13, color: COLORS.muted },
-  infoRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
-  iconLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  infoLabel: { fontFamily: FONTS.medium, fontSize: 13.5, color: COLORS.muted },
-  infoVal: { fontFamily: FONTS.semibold, fontSize: 13.5, color: COLORS.ink, textAlign: 'right', flexShrink: 1 },
-  money: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  sectionTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  bodyText: { fontFamily: FONTS.regular, fontSize: 14.5, color: COLORS.ink, lineHeight: 22 },
-  stickyBar: {
+  hirerCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 14,
     padding: 16,
-    paddingBottom: 24,
-    backgroundColor: COLORS.white,
-    borderTopWidth: 1,
-    borderColor: COLORS.line,
-  },
-  label: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  input: {
-    height: 48,
-    borderRadius: RADIUS.input,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 15,
-    color: COLORS.ink,
+    borderColor: COLORS.hairline,
   },
 });

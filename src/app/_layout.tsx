@@ -1,70 +1,78 @@
 import React, { useEffect } from 'react';
-import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Platform, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
-  PlusJakartaSans_400Regular,
-  PlusJakartaSans_500Medium,
-  PlusJakartaSans_600SemiBold,
-  PlusJakartaSans_700Bold,
-} from '@expo-google-fonts/plus-jakarta-sans';
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import {
   IBMPlexSansArabic_400Regular,
   IBMPlexSansArabic_600SemiBold,
   IBMPlexSansArabic_700Bold,
 } from '@expo-google-fonts/ibm-plex-sans-arabic';
 import '@/i18n';
-import { COLORS } from '@/theme/tokens';
+import { COLORS, ELEVATION } from '@/theme/tokens';
 import { FloatingRoleSwitcher, ToastBanner } from '@/components/DemoOverlays';
-import { useAppStore } from '@/store/useAppStore';
-import { setAppLanguage } from '@/i18n';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 export default function RootLayout() {
   const { width } = useWindowDimensions();
-  const language = useAppStore((s) => s.language);
-
+  const pathname = usePathname();
   const [fontsLoaded] = useFonts({
-    PlusJakartaSans_400Regular,
-    PlusJakartaSans_500Medium,
-    PlusJakartaSans_600SemiBold,
-    PlusJakartaSans_700Bold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
     IBMPlexSansArabic_400Regular,
     IBMPlexSansArabic_600SemiBold,
     IBMPlexSansArabic_700Bold,
   });
 
   useEffect(() => {
-    setAppLanguage(language);
-  }, [language]);
+    if (fontsLoaded || Platform.OS === 'web') {
+      SplashScreen.hideAsync().catch(() => {});
+    }
+  }, [fontsLoaded]);
 
   const isWideWeb = Platform.OS === 'web' && width > 520;
-
-  if (!fontsLoaded && Platform.OS !== 'web') {
-    return null;
-  }
+  const isAuthScreen =
+    pathname === '/welcome' || pathname === '/auth' || pathname === '/onboarding';
+  const hasStickyFooter =
+    pathname.startsWith('/creator/') ||
+    pathname.startsWith('/job/') ||
+    pathname.startsWith('/deal/') ||
+    pathname === '/post-job';
 
   return (
     <SafeAreaProvider>
       <StatusBar style="dark" />
-      <View style={[styles.outer, isWideWeb && styles.outerWebWide]}>
-        <View style={[styles.phoneFrame, isWideWeb && styles.phoneFrameWide]}>
+      <View style={[styles.outer, isWideWeb && styles.outerWide]}>
+        <View style={[styles.frame, isWideWeb && styles.phoneFrame]}>
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: COLORS.surface },
+              contentStyle: { backgroundColor: COLORS.canvas },
               animation: 'slide_from_right',
             }}
           >
             <Stack.Screen name="index" />
-            <Stack.Screen name="welcome" />
+            <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
             <Stack.Screen name="auth" />
             <Stack.Screen name="onboarding" />
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="post-job" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="creator/[id]" />
-            <Stack.Screen name="job/[id]" />
+            <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+            <Stack.Screen
+              name="post-job"
+              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+            />
+            <Stack.Screen name="creator/[id]" options={{ animation: 'fade_from_bottom' }} />
+            <Stack.Screen name="job/[id]" options={{ animation: 'fade_from_bottom' }} />
             <Stack.Screen name="applicants/[jobId]" />
             <Stack.Screen name="chat/[id]" />
             <Stack.Screen name="deal/[id]" />
@@ -72,7 +80,9 @@ export default function RootLayout() {
             <Stack.Screen name="admin" />
           </Stack>
           <ToastBanner />
-          <FloatingRoleSwitcher />
+          {!isAuthScreen ? (
+            <FloatingRoleSwitcher bottomOffset={hasStickyFooter ? 92 : 76} />
+          ) : null}
         </View>
       </View>
     </SafeAreaProvider>
@@ -82,31 +92,27 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   outer: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.canvas,
   },
-  outerWebWide: {
-    backgroundColor: '#1C1933',
+  outerWide: {
+    backgroundColor: COLORS.surfaceSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 18,
+    paddingVertical: 16,
   },
-  phoneFrame: {
+  frame: {
     flex: 1,
     width: '100%',
-    backgroundColor: COLORS.surface,
-    overflow: 'hidden',
+    backgroundColor: COLORS.canvas,
+    position: 'relative',
   },
-  phoneFrameWide: {
-    maxWidth: 412,
+  phoneFrame: {
+    width: 410,
     maxHeight: 860,
     borderRadius: 34,
-    borderWidth: 6,
-    borderColor: '#2D294D',
-    ...Platform.select({
-      web: {
-        boxShadow: '0 24px 64px rgba(0,0,0,0.45)',
-      } as any,
-      default: {},
-    }),
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    ...ELEVATION,
   },
 });

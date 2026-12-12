@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -9,49 +9,78 @@ import {
   Text,
   View,
 } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
-import { COLORS, FONTS, RADIUS } from '@/theme/tokens';
+import { COLORS, ELEVATION, RADIUS, TYPE } from '@/theme/tokens';
+import { IconButtonCircle } from '@/components/ui';
 
 export function BottomSheet({
   visible,
   onClose,
   title,
   subtitle,
+  fullScreen = false,
   children,
 }: {
   visible: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  fullScreen?: boolean;
   children: React.ReactNode;
 }) {
+  const translateY = useSharedValue(60);
+
+  useEffect(() => {
+    if (visible) {
+      translateY.value = 40;
+      translateY.value = withSpring(0, { damping: 22, stiffness: 280 });
+    }
+  }, [visible]);
+
+  const sheetAnim = useAnimatedStyle(() => ({
+    transform: [{ translateY: translateY.value }],
+  }));
+
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.sheetOuter}
+          style={[styles.sheetOuter, fullScreen && { flex: 1, justifyContent: 'flex-end' }]}
         >
-          <View style={styles.sheet}>
+          <Animated.View
+            style={[
+              styles.sheet,
+              fullScreen && { height: '92%', maxHeight: '92%' },
+              sheetAnim,
+            ]}
+          >
             <View style={styles.handle} />
             <View style={styles.header}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{title}</Text>
-                {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+                <Text style={TYPE.displaySm}>{title}</Text>
+                {subtitle ? <Text style={[TYPE.captionSm, { marginTop: 2 }]}>{subtitle}</Text> : null}
               </View>
-              <Pressable onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close">
-                <X size={18} color={COLORS.ink} />
-              </Pressable>
+              <IconButtonCircle
+                onPress={onClose}
+                accessibilityLabel="Close"
+                icon={<X size={18} color={COLORS.ink} />}
+              />
             </View>
             <ScrollView
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 28 }}
+              contentContainerStyle={{ paddingBottom: 32 }}
               keyboardShouldPersistTaps="handled"
             >
               {children}
             </ScrollView>
-          </View>
+          </Animated.View>
         </KeyboardAvoidingView>
       </View>
     </Modal>
@@ -61,7 +90,7 @@ export function BottomSheet({
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(21, 19, 43, 0.48)',
+    backgroundColor: COLORS.scrim,
     justifyContent: 'flex-end',
     alignItems: 'center',
   },
@@ -70,44 +99,26 @@ const styles = StyleSheet.create({
     maxWidth: 430,
   },
   sheet: {
-    backgroundColor: COLORS.white,
+    backgroundColor: COLORS.canvas,
     borderTopLeftRadius: RADIUS.sheet,
     borderTopRightRadius: RADIUS.sheet,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingTop: 10,
-    maxHeight: '86%',
+    maxHeight: '88%',
+    ...ELEVATION,
   },
   handle: {
     width: 40,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#DDD8CE',
+    backgroundColor: COLORS.hairline,
     alignSelf: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 14,
+    marginBottom: 18,
     gap: 12,
-  },
-  title: {
-    fontFamily: FONTS.bold,
-    fontSize: 19,
-    color: COLORS.ink,
-  },
-  subtitle: {
-    fontFamily: FONTS.regular,
-    fontSize: 13,
-    color: COLORS.muted,
-    marginTop: 2,
-  },
-  closeBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

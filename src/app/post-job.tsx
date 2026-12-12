@@ -1,440 +1,406 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Pressable,
-  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { ArrowLeft, Sparkles, X } from 'lucide-react-native';
-import { COLORS, FONTS, formatAED, RADIUS } from '@/theme/tokens';
-import { Card, FilterChip, PrimaryButton } from '@/components/ui';
-import { PriceHistogram } from '@/components/PriceHistogram';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Sparkles, X } from 'lucide-react-native';
+import { COLORS, RADIUS, TYPE, formatAED } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
-import { suggestPrice } from '@/lib/pricing';
+import { CreatorType, ServiceKey, UsageRights } from '@/types/models';
+import {
+  CREATOR_TYPE_LABELS,
+  defaultServicesForCreatorType,
+  suggestServicePrice,
+} from '@/lib/pricing';
 import { aiWriteBrief } from '@/lib/integrations';
-import { DeliverableType } from '@/types/models';
-import { hapticSuccess } from '@/lib/haptics';
+import {
+  AppTextInput,
+  Button,
+  FilterChip,
+  IconButtonCircle,
+  InfluencerPermitReminder,
+  StickyFooterBar,
+} from '@/components/ui';
+import { PriceHistogram } from '@/components/PriceHistogram';
 
-const DELIVERABLE_OPTIONS: { label: string; type: DeliverableType }[] = [
-  { label: '3 × TikTok', type: 'tiktok' },
-  { label: '1 × Story set', type: 'story' },
-  { label: '2 × Instagram Reels', type: 'reel' },
-  { label: '4 × UGC videos', type: 'ugc_video' },
-  { label: '1 × YouTube video', type: 'video' },
-  { label: '15 × Edited photos', type: 'photo_set' },
-];
-
-const NICHES = [
+const TYPES: CreatorType[] = ['videographer', 'photographer', 'editor', 'ugc', 'designer', 'writer'];
+const STYLES = [
   'Food & Dining',
-  'Beauty',
   'Fashion',
-  'Fitness & Wellness',
+  'Beauty',
   'Travel & Hospitality',
+  'Fitness & Wellness',
+  'Lifestyle & Family',
   'Tech & Gaming',
   'Automotive',
-  'Luxury',
-];
-const CITIES = ['Dubai', 'Abu Dhabi', 'Sharjah', 'Ras Al Khaimah', 'Remote (UAE)'];
-const LANGUAGES = [
-  { key: 'ar/en', label: 'Arabic & English' },
-  { key: 'ar', label: 'Arabic only' },
-  { key: 'en', label: 'English only' },
-  { key: 'any', label: 'Any language' },
+  'Real Estate',
 ];
 
-const TOTAL_STEPS = 6;
+export default function PostBriefScreen() {
+  const insets = useSafeAreaInsets();
+  const postBrief = useAppStore((s) => s.postBrief);
+  const creators = useAppStore((s) => s.creators);
+  const influencers = useAppStore((s) => s.influencers);
+  const role = useAppStore((s) => s.role);
+  const activeInfluencerId = useAppStore((s) => s.activeInfluencerId);
+  const currentInfluencer =
+    role === 'influencer'
+      ? influencers.find((i) => i.id === activeInfluencerId)
+      : undefined;
 
-export default function PostJobModal() {
   const [step, setStep] = useState(1);
-  const [title, setTitle] = useState('3 TikToks for our café launch in Dubai');
-  const [description, setDescription] = useState('');
-  const [selectedDelivs, setSelectedDelivs] = useState<string[]>(['3 × TikTok', '1 × Story set']);
-  const [niche, setNiche] = useState('Food & Dining');
+  const totalSteps = 5;
+
+  const [creatorType, setCreatorType] = useState<CreatorType>('videographer');
+  const [title, setTitle] = useState('Videographer to shoot + edit 3 reels at a new café in Dubai');
+  const [deliverables, setDeliverables] = useState('Shoot + edit 3 reels');
+  const [qty, setQty] = useState(3);
+  const [style, setStyle] = useState('Food & Dining');
   const [location, setLocation] = useState('Dubai');
-  const [language, setLanguage] = useState('ar/en');
-  const [budgetMin, setBudgetMin] = useState('3000');
-  const [budgetMax, setBudgetMax] = useState('6000');
-  const [deadlineDays, setDeadlineDays] = useState(14);
+  const [shootDate, setShootDate] = useState('Thursday');
+  const [usage, setUsage] = useState<UsageRights>('organic');
+  const [budgetMin, setBudgetMin] = useState('2500');
+  const [budgetMax, setBudgetMax] = useState('3500');
+  const [description, setDescription] = useState(
+    'Shooting 3 vertical reels at a new specialty café in Dubai this Thursday. Warm natural light, latte pours, dessert close-ups, and clean bilingual captions.'
+  );
   const [writingBrief, setWritingBrief] = useState(false);
 
-  const postJob = useAppStore((s) => s.postJob);
-  const creators = useAppStore((s) => s.creators);
-  const brands = useAppStore((s) => s.brands);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
-  const brand = brands.find((b) => b.id === activeBrandId) || brands[0];
+  const serviceKeys: ServiceKey[] = useMemo(
+    () => defaultServicesForCreatorType(creatorType),
+    [creatorType]
+  );
 
-  const deliverablesText = selectedDelivs.join(', ') || '3 × TikTok';
+  const [lo, hi] = useMemo(
+    () =>
+      suggestServicePrice({
+        services: serviceKeys,
+        tier: 'rising',
+        qty,
+        rush: false,
+        usage,
+      }),
+    [serviceKeys, qty, usage]
+  );
 
-  // Live typical estimate & matching creator count
-  const { typLo, typHi, matchCount } = useMemo(() => {
-    const primaryType: DeliverableType = selectedDelivs.some((d) => d.includes('TikTok'))
-      ? 'tiktok'
-      : selectedDelivs.some((d) => d.includes('YouTube'))
-      ? 'video'
-      : selectedDelivs.some((d) => d.includes('Reel'))
-      ? 'reel'
-      : selectedDelivs.some((d) => d.includes('UGC'))
-      ? 'ugc_video'
-      : 'post';
-    const qty = selectedDelivs.some((d) => d.startsWith('3'))
-      ? 3
-      : selectedDelivs.some((d) => d.startsWith('4'))
-      ? 4
-      : selectedDelivs.some((d) => d.startsWith('2'))
-      ? 2
-      : 1;
-    const plat = primaryType === 'tiktok' ? 'tiktok' : primaryType === 'video' ? 'youtube' : 'instagram';
-    const [lo, hi] = suggestPrice(plat, 18700, 5.6, niche, primaryType, qty);
-    const matching = creators.filter(
-      (c) =>
-        c.niches.includes(niche) ||
-        c.location.city.toLowerCase() === location.toLowerCase()
-    ).length;
-    return { typLo: lo, typHi: hi, matchCount: Math.max(3, matching) };
-  }, [selectedDelivs, niche, location, creators]);
+  const matchingCount = useMemo(
+    () =>
+      creators.filter(
+        (c) =>
+          c.creator_type === creatorType &&
+          (location.toLowerCase() === 'remote' ||
+            c.city.toLowerCase() === location.toLowerCase() ||
+            c.travels_to.some((t) => t.toLowerCase() === location.toLowerCase()))
+      ).length,
+    [creators, creatorType, location]
+  );
 
-  const toggleDeliv = (label: string) => {
-    setSelectedDelivs((prev) =>
-      prev.includes(label) ? prev.filter((x) => x !== label) : [...prev, label]
-    );
-  };
-
-  const handleWriteBrief = async () => {
+  const handleAiBrief = async () => {
     setWritingBrief(true);
-    const brief = await aiWriteBrief({
+    const text = await aiWriteBrief({
       title,
-      niche,
-      deliverables: deliverablesText,
+      creatorType,
+      style,
+      deliverables,
       location,
-      language,
-      brandName: brand.company_name,
+      shootDate,
+      usage,
     });
-    setDescription(brief);
+    setDescription(text);
     setWritingBrief(false);
   };
 
   const handlePublish = () => {
-    const min = parseInt(budgetMin, 10) || 3000;
-    const max = parseInt(budgetMax, 10) || 6000;
-    const job = postJob({
-      title: title.trim() || 'Creator campaign',
-      description:
-        description.trim() ||
-        `${brand.company_name} is looking for verified ${niche} creators in ${location} for ${deliverablesText}.`,
-      niche,
-      deliverables: deliverablesText,
-      budget_min: Math.min(min, max),
-      budget_max: Math.max(min, max),
-      deadline_days: deadlineDays,
+    const created = postBrief({
+      title: title.trim() || 'Videographer to shoot + edit 3 reels at a new café in Dubai',
+      description,
+      creator_type: creatorType,
+      style,
+      deliverables,
+      service_keys: serviceKeys,
+      qty,
+      shoot_date: shootDate,
       location,
-      language,
+      remote: location.toLowerCase() === 'remote',
+      budget_min: parseInt(budgetMin, 10) || 2500,
+      budget_max: parseInt(budgetMax, 10) || 3500,
+      deadline_days: 5,
+      rush: false,
+      usage,
+      language: 'ar/en',
     });
-    hapticSuccess();
-    router.replace(`/applicants/${job.id}`);
+    router.replace(`/applicants/${created.id}`);
   };
 
   return (
-    <SafeAreaView style={styles.safe}>
-      {/* Header + Progress bar */}
-      <View style={styles.topBar}>
-        <Pressable
-          onPress={() => (step > 1 ? setStep(step - 1) : router.back())}
-          style={styles.iconBtn}
-        >
-          {step > 1 ? <ArrowLeft size={18} color={COLORS.ink} /> : <X size={18} color={COLORS.ink} />}
-        </Pressable>
-        <Text style={styles.stepLabel}>
-          Step {step} of {TOTAL_STEPS}
-        </Text>
-        <Pressable onPress={() => router.back()} style={styles.iconBtn}>
-          <X size={18} color={COLORS.ink} />
-        </Pressable>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      {/* Top close + thin progress bar */}
+      <View style={[styles.topHeader, { paddingTop: Math.max(14, insets.top + 8) }]}>
+        <View style={styles.topRow}>
+          <Text style={TYPE.captionSm}>
+            Step {step} of {totalSteps}
+          </Text>
+          <IconButtonCircle
+            onPress={() => router.back()}
+            accessibilityLabel="Close"
+            icon={<X size={18} color={COLORS.ink} />}
+          />
+        </View>
+        <View style={styles.progressTrack}>
+          <View
+            style={[
+              styles.progressFill,
+              { width: `${Math.round((step / totalSteps) * 100)}%` },
+            ]}
+          />
+        </View>
       </View>
 
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         {step === 1 ? (
-          <View style={{ gap: 16 }}>
-            <Text style={styles.heading}>What's your campaign goal?</Text>
-            <Text style={styles.sub}>Give creators a clear title and brief.</Text>
-            <View style={{ gap: 6 }}>
-              <Text style={styles.label}>Campaign title</Text>
-              <TextInput
-                testID="post-job-title"
-                value={title}
-                onChangeText={setTitle}
-                placeholder="e.g. 3 TikToks for our café launch in Dubai"
-                style={styles.input}
-              />
+          <>
+            <Text style={TYPE.displayXl}>Who do you need for this shoot?</Text>
+            <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
+              Pick the production talent type for your brief.
+            </Text>
+            <View style={styles.gridCards}>
+              {TYPES.map((t) => {
+                const active = creatorType === t;
+                return (
+                  <FilterChip
+                    key={t}
+                    label={CREATOR_TYPE_LABELS[t]}
+                    active={active}
+                    onPress={() => setCreatorType(t)}
+                  />
+                );
+              })}
             </View>
-            <View style={{ gap: 6 }}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.label}>Brief description</Text>
-                <Pressable onPress={handleWriteBrief} style={styles.aiPill}>
-                  <Sparkles size={13} color={COLORS.coral} />
-                  <Text style={styles.aiPillText}>
-                    {writingBrief ? 'Writing…' : 'Help me write this brief'}
-                  </Text>
-                </Pressable>
-              </View>
-              <TextInput
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                numberOfLines={5}
-                placeholder="Share key talking points, venue details, or vibe..."
-                style={[styles.input, { height: 120, paddingTop: 12, textAlignVertical: 'top' }]}
-              />
-            </View>
-          </View>
+          </>
         ) : null}
 
         {step === 2 ? (
-          <View style={{ gap: 16 }}>
-            <Text style={styles.heading}>Select deliverables</Text>
-            <Text style={styles.sub}>Choose one or more content formats.</Text>
-            <View style={styles.chipsWrap}>
-              {DELIVERABLE_OPTIONS.map((opt) => (
+          <>
+            <Text style={TYPE.displayXl}>What are the deliverables?</Text>
+            <AppTextInput
+              label="Brief title"
+              value={title}
+              onChangeText={setTitle}
+              containerStyle={{ marginTop: 22 }}
+            />
+            <AppTextInput
+              label="Deliverables"
+              value={deliverables}
+              onChangeText={setDeliverables}
+              containerStyle={{ marginTop: 16 }}
+            />
+            <Text style={[TYPE.caption, { marginTop: 18, marginBottom: 10 }]}>Quantity</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              {[1, 2, 3, 4, 5].map((n) => (
                 <FilterChip
-                  key={opt.label}
-                  label={opt.label}
-                  active={selectedDelivs.includes(opt.label)}
-                  onPress={() => toggleDeliv(opt.label)}
+                  key={n}
+                  label={`${n}×`}
+                  active={qty === n}
+                  onPress={() => setQty(n)}
                 />
               ))}
             </View>
-            <Card>
-              <Text style={styles.label}>Selected summary</Text>
-              <Text style={styles.summaryVal}>{deliverablesText}</Text>
-            </Card>
-          </View>
+            <AppTextInput
+              label="Description"
+              value={description}
+              onChangeText={setDescription}
+              multiline
+              containerStyle={{ marginTop: 18 }}
+            />
+            <Button
+              label="Help me write this brief"
+              variant="secondary"
+              loading={writingBrief}
+              onPress={handleAiBrief}
+              icon={<Sparkles size={16} color={COLORS.ink} />}
+              style={{ marginTop: 12 }}
+            />
+          </>
         ) : null}
 
         {step === 3 ? (
-          <View style={{ gap: 18 }}>
-            <Text style={styles.heading}>Niche, location & language</Text>
-            <View style={{ gap: 8 }}>
-              <Text style={styles.label}>Niche</Text>
-              <View style={styles.chipsWrap}>
-                {NICHES.map((n) => (
-                  <FilterChip key={n} label={n} active={niche === n} onPress={() => setNiche(n)} />
-                ))}
-              </View>
+          <>
+            <Text style={TYPE.displayXl}>Style, date & location</Text>
+            <Text style={[TYPE.caption, { marginTop: 20, marginBottom: 10 }]}>Content style</Text>
+            <View style={styles.chipWrap}>
+              {STYLES.map((st) => (
+                <FilterChip
+                  key={st}
+                  label={st}
+                  active={style === st}
+                  onPress={() => setStyle(st)}
+                />
+              ))}
             </View>
-            <View style={{ gap: 8 }}>
-              <Text style={styles.label}>Location</Text>
-              <View style={styles.chipsWrap}>
-                {CITIES.map((c) => (
-                  <FilterChip key={c} label={c} active={location === c} onPress={() => setLocation(c)} />
-                ))}
-              </View>
+            <AppTextInput
+              label="Shoot city (or Remote)"
+              value={location}
+              onChangeText={setLocation}
+              containerStyle={{ marginTop: 18 }}
+            />
+            <AppTextInput
+              label="Shoot date"
+              value={shootDate}
+              onChangeText={setShootDate}
+              containerStyle={{ marginTop: 14 }}
+            />
+            <View style={{ marginTop: 16 }}>
+              <InfluencerPermitReminder influencer={currentInfluencer} />
             </View>
-            <View style={{ gap: 8 }}>
-              <Text style={styles.label}>Content language</Text>
-              <View style={styles.chipsWrap}>
-                {LANGUAGES.map((l) => (
-                  <FilterChip
-                    key={l.key}
-                    label={l.label}
-                    active={language === l.key}
-                    onPress={() => setLanguage(l.key)}
-                  />
-                ))}
-              </View>
-            </View>
-          </View>
+          </>
         ) : null}
 
         {step === 4 ? (
-          <View style={{ gap: 16 }}>
-            <Text style={styles.heading}>Set your budget (AED)</Text>
-            <Text style={styles.sub}>
-              Typical: {typLo.toLocaleString('en-US')}–{typHi.toLocaleString('en-US')} AED ·{' '}
-              {matchCount} matching creators
+          <>
+            <Text style={TYPE.displayXl}>Set your budget</Text>
+            <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
+              Typical: {lo.toLocaleString('en-US')}–{hi.toLocaleString('en-US')} AED ·{' '}
+              {Math.max(1, matchingCount)} matching creators
             </Text>
 
-            <PriceHistogram
-              lo={typLo}
-              hi={typHi}
-              currentPrice={parseInt(budgetMax, 10) || undefined}
-            />
-
-            <View style={{ flexDirection: 'row', gap: 10 }}>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={styles.label}>Min (AED)</Text>
-                <TextInput
-                  value={budgetMin}
-                  onChangeText={setBudgetMin}
-                  keyboardType="numeric"
-                  style={styles.input}
-                />
-              </View>
-              <View style={{ flex: 1, gap: 6 }}>
-                <Text style={styles.label}>Max (AED)</Text>
-                <TextInput
-                  value={budgetMax}
-                  onChangeText={setBudgetMax}
-                  keyboardType="numeric"
-                  style={styles.input}
-                />
-              </View>
+            <View style={{ marginTop: 20 }}>
+              <PriceHistogram
+                lo={lo}
+                hi={hi}
+                currentPrice={parseInt(budgetMax, 10) || undefined}
+              />
             </View>
 
-            {/* Quick boost-style budget presets */}
-            <View style={styles.chipsWrap}>
-              {[
-                { label: 'AED 1.5k–3k', min: '1500', max: '3000' },
-                { label: 'AED 3k–6k', min: '3000', max: '6000' },
-                { label: 'AED 5k–8k', min: '5000', max: '8000' },
-                { label: 'AED 8k–15k', min: '8000', max: '15000' },
-              ].map((p) => (
-                <FilterChip
-                  key={p.label}
-                  label={p.label}
-                  active={budgetMin === p.min && budgetMax === p.max}
-                  onPress={() => {
-                    setBudgetMin(p.min);
-                    setBudgetMax(p.max);
-                  }}
-                />
-              ))}
+            <View style={{ flexDirection: 'row', gap: 12, marginTop: 20 }}>
+              <AppTextInput
+                label="Min (AED)"
+                value={budgetMin}
+                onChangeText={setBudgetMin}
+                keyboardType="numeric"
+                containerStyle={{ flex: 1 }}
+              />
+              <AppTextInput
+                label="Max (AED)"
+                value={budgetMax}
+                onChangeText={setBudgetMax}
+                keyboardType="numeric"
+                containerStyle={{ flex: 1 }}
+              />
             </View>
-          </View>
+
+            <Text style={[TYPE.caption, { marginTop: 20, marginBottom: 10 }]}>Usage</Text>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <FilterChip
+                label="Organic"
+                active={usage === 'organic'}
+                onPress={() => setUsage('organic')}
+              />
+              <FilterChip
+                label="Paid ads (1.5×)"
+                active={usage === 'paid_ads'}
+                onPress={() => setUsage('paid_ads')}
+              />
+            </View>
+          </>
         ) : null}
 
         {step === 5 ? (
-          <View style={{ gap: 16 }}>
-            <Text style={styles.heading}>When do you need it?</Text>
-            <Text style={styles.sub}>Choose a target delivery window.</Text>
-            <View style={styles.chipsWrap}>
-              {[7, 10, 14, 21, 30].map((d) => (
-                <FilterChip
-                  key={d}
-                  label={`${d} days`}
-                  active={deadlineDays === d}
-                  onPress={() => setDeadlineDays(d)}
-                />
-              ))}
+          <>
+            <Text style={TYPE.displayXl}>Review & publish</Text>
+            <View style={styles.reviewBox}>
+              <Text style={TYPE.titleMd}>{title}</Text>
+              <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 6 }]}>
+                {CREATOR_TYPE_LABELS[creatorType]} · {style} · {location} ({shootDate})
+              </Text>
+              <Text style={[TYPE.titleMd, { marginTop: 14 }]}>
+                {formatAED(parseInt(budgetMin, 10) || 2500)}–
+                {(parseInt(budgetMax, 10) || 3500).toLocaleString('en-US')}
+              </Text>
+              <Text style={[TYPE.bodySm, { marginTop: 12 }]}>{description}</Text>
             </View>
-          </View>
-        ) : null}
-
-        {step === 6 ? (
-          <View style={{ gap: 14 }}>
-            <Text style={styles.heading}>Review & post</Text>
-            <Card style={{ gap: 10 }}>
-              <Text style={styles.reviewTitle}>{title}</Text>
-              <Text style={styles.sub}>{deliverablesText}</Text>
-              <View style={styles.reviewRow}>
-                <Text style={styles.label}>Niche</Text>
-                <Text style={styles.summaryVal}>{niche}</Text>
-              </View>
-              <View style={styles.reviewRow}>
-                <Text style={styles.label}>Location</Text>
-                <Text style={styles.summaryVal}>{location}</Text>
-              </View>
-              <View style={styles.reviewRow}>
-                <Text style={styles.label}>Budget</Text>
-                <Text style={styles.money}>
-                  {formatAED(parseInt(budgetMin, 10) || 3000)}–
-                  {(parseInt(budgetMax, 10) || 6000).toLocaleString('en-US')}
-                </Text>
-              </View>
-              <View style={styles.reviewRow}>
-                <Text style={styles.label}>Deadline</Text>
-                <Text style={styles.summaryVal}>{deadlineDays} days</Text>
-              </View>
-            </Card>
-          </View>
+          </>
         ) : null}
       </ScrollView>
 
-      <View style={styles.footer}>
-        {step < TOTAL_STEPS ? (
-          <PrimaryButton
-            testID="post-job-next"
-            label="Next"
-            variant="ink"
-            onPress={() => setStep(step + 1)}
-          />
-        ) : (
-          <PrimaryButton
-            testID="post-job-publish"
-            label="Post campaign & view ✨ matches"
-            variant="coral"
-            onPress={handlePublish}
-          />
-        )}
-      </View>
-    </SafeAreaView>
+      <StickyFooterBar
+        testID={step < totalSteps ? 'post-job-next' : 'post-job-publish'}
+        priceText={
+          step < totalSteps
+            ? `${lo.toLocaleString('en-US')}–${hi.toLocaleString('en-US')} AED`
+            : 'Ready to post'
+        }
+        subtitleText="Indicative range"
+        secondaryLabel={step > 1 ? 'Back' : undefined}
+        onSecondaryPress={step > 1 ? () => setStep((s) => s - 1) : undefined}
+        ctaLabel={step < totalSteps ? 'Next' : 'Publish brief'}
+        onPress={() => {
+          if (step < totalSteps) setStep((s) => s + 1);
+          else handlePublish();
+        }}
+      />
+    </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  topBar: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  topHeader: {
+    paddingHorizontal: 24,
+    paddingBottom: 12,
+  },
+  topRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    marginBottom: 12,
   },
-  iconBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
+  progressTrack: {
+    height: 3,
+    backgroundColor: COLORS.hairlineSoft,
+    borderRadius: 2,
+    overflow: 'hidden',
   },
-  stepLabel: { fontFamily: FONTS.semibold, fontSize: 13.5, color: COLORS.muted },
-  progressTrack: { height: 4, backgroundColor: COLORS.line },
-  progressFill: { height: '100%', backgroundColor: COLORS.coral },
-  scroll: { padding: 20, paddingBottom: 120 },
-  heading: { fontFamily: FONTS.bold, fontSize: 26, color: COLORS.ink, letterSpacing: -0.4 },
-  sub: { fontFamily: FONTS.regular, fontSize: 14.5, color: COLORS.muted, lineHeight: 20 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  label: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  input: {
-    height: 48,
-    borderRadius: RADIUS.input,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.white,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 15,
-    color: COLORS.ink,
+  progressFill: {
+    height: '100%',
+    backgroundColor: COLORS.ink,
   },
-  aiPill: {
+  body: {
+    paddingHorizontal: 24,
+    paddingTop: 20,
+    paddingBottom: 140,
+  },
+  gridCards: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.coralSoft,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: RADIUS.pill,
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 24,
   },
-  aiPillText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.coral },
-  chipsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
-  summaryVal: { fontFamily: FONTS.semibold, fontSize: 14, color: COLORS.ink, marginTop: 2 },
-  reviewTitle: { fontFamily: FONTS.bold, fontSize: 18, color: COLORS.ink },
-  reviewRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  money: { fontFamily: FONTS.bold, fontSize: 15, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  footer: {
-    padding: 16,
-    paddingBottom: 24,
-    backgroundColor: COLORS.white,
-    borderTopWidth: 1,
-    borderColor: COLORS.line,
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  reviewBox: {
+    marginTop: 20,
+    padding: 18,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
   },
 });

@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
 import {
-  Image,
   Pressable,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
   Check,
@@ -19,54 +18,74 @@ import {
   CreditCard,
   FastForward,
   FileText,
-  ShieldCheck,
   Star,
   Upload,
 } from 'lucide-react-native';
-import { COLORS, FONTS, formatAED, RADIUS } from '@/theme/tokens';
 import {
-  Avatar,
-  BadgePill,
-  Card,
+  COLORS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+  formatAED,
+} from '@/theme/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { DealStatus, isHirerRole } from '@/types/models';
+import { buildContractSummary } from '@/lib/contract';
+import { STYLE_PHOTOS } from '@/lib/seedLoader';
+import {
+  AppTextInput,
+  Button,
   DisclaimerFooter,
   EscrowChip,
-  PermitWarningBanner,
-  PrimaryButton,
+  Hairline,
+  IconButtonCircle,
+  InfluencerPermitReminder,
+  StickyFooterBar,
 } from '@/components/ui';
 import { BottomSheet } from '@/components/BottomSheet';
 import { ConfettiBurst } from '@/components/DemoOverlays';
-import { useAppStore } from '@/store/useAppStore';
-import { generateContractSummary } from '@/lib/contract';
-import { hapticMedium, hapticSuccess } from '@/lib/haptics';
+import { hapticLight, hapticSuccess } from '@/lib/haptics';
 
-const TIMELINE_STEPS = [
-  { key: 'agreed', label: 'Agreed', desc: 'Offer accepted & contract generated' },
-  { key: 'funded', label: 'Funded', desc: 'AED held safely in Collabo Escrow' },
-  { key: 'in_progress', label: 'In progress', desc: 'Creator filming & editing deliverables' },
-  { key: 'delivered', label: 'Delivered', desc: 'Drafts uploaded for brand approval' },
-  { key: 'approved', label: 'Approved', desc: 'Brand signed off on deliverables' },
-  { key: 'paid', label: 'Paid', desc: 'Escrow released to creator' },
+const TIMELINE: { key: DealStatus; label: string; caption: string }[] = [
+  { key: 'agreed', label: 'Agreed', caption: 'Offer accepted & contract generated' },
+  { key: 'funded', label: 'Funded', caption: 'Payment held safely in Collabo Escrow' },
+  { key: 'in_progress', label: 'In progress', caption: 'Creator shooting & editing deliverables' },
+  { key: 'delivered', label: 'Delivered', caption: 'Files uploaded for hirer review' },
+  { key: 'approved', label: 'Approved', caption: 'Delivery approved & work credit verified' },
+  { key: 'paid', label: 'Paid', caption: 'Funds released to creator' },
 ];
 
-function getStepIndex(status: string): number {
-  if (status === 'agreed') return 0;
-  if (status === 'funded') return 1;
-  if (status === 'in_progress' || status === 'revision_requested') return 2;
-  if (status === 'delivered') return 3;
-  if (status === 'approved') return 4;
-  if (status === 'paid') return 5;
-  return 0;
+function stepIndexForStatus(status: DealStatus): number {
+  switch (status) {
+    case 'agreed':
+      return 0;
+    case 'funded':
+      return 1;
+    case 'in_progress':
+    case 'revision_requested':
+      return 2;
+    case 'delivered':
+      return 3;
+    case 'approved':
+      return 4;
+    case 'paid':
+      return 5;
+    default:
+      return 0;
+  }
 }
 
-export default function DealDetailScreen() {
+export default function DealScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
+
   const role = useAppStore((s) => s.role);
   const deals = useAppStore((s) => s.deals);
-  const brands = useAppStore((s) => s.brands);
   const creators = useAppStore((s) => s.creators);
+  const influencers = useAppStore((s) => s.influencers);
+  const brands = useAppStore((s) => s.brands);
   const reviews = useAppStore((s) => s.reviews);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
-  const activeCreatorId = useAppStore((s) => s.activeCreatorId);
+  const activeUserId = useAppStore((s) => s.getActiveUserId());
   const fundEscrow = useAppStore((s) => s.fundEscrow);
   const uploadDeliverable = useAppStore((s) => s.uploadDeliverable);
   const requestRevision = useAppStore((s) => s.requestRevision);
@@ -74,600 +93,579 @@ export default function DealDetailScreen() {
   const simulateAutoRelease = useAppStore((s) => s.simulateAutoRelease);
   const submitReview = useAppStore((s) => s.submitReview);
 
+  const isHirer = isHirerRole(role);
   const deal = deals.find((d) => d.id === id) || deals[0];
-  const brand = brands.find((b) => b.id === deal?.brand_id);
   const creator = creators.find((c) => c.id === deal?.creator_id);
+  const inf =
+    deal?.hirer_role === 'influencer'
+      ? influencers.find((i) => i.id === deal.hirer_id)
+      : undefined;
+  const brand =
+    deal?.hirer_role === 'brand'
+      ? brands.find((b) => b.id === deal.hirer_id)
+      : undefined;
 
-  const [contractExpanded, setContractExpanded] = useState(false);
-  const [paySheetOpen, setPaySheetOpen] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [uploadSheetOpen, setUploadSheetOpen] = useState(false);
-  const [uploadNote, setUploadNote] = useState(
-    'All 3 TikToks + story set edited with Arabic & English captions ready for review!'
+  const [contractOpen, setContractOpen] = useState(false);
+  const [payOpen, setPayOpen] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [approveOpen, setApproveOpen] = useState(false);
+  const [revNote, setRevNote] = useState('');
+  const [showRevInput, setShowRevInput] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [confetti, setConfetti] = useState(false);
+
+  const [fileName, setFileName] = useState('alquoz_cafe_3_reels_final.mp4');
+  const [deliveryNote, setDeliveryNote] = useState(
+    'All 3 vertical 4K reels color-graded with AR/EN captions. Ready for your review!'
   );
-  const [uploadFileName, setUploadFileName] = useState('qahwa_launch_3_tiktoks_v1.mp4');
-  const [uploadUri, setUploadUri] = useState(
-    'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&q=80'
-  );
-  const [revisionSheetOpen, setRevisionSheetOpen] = useState(false);
-  const [revisionNote, setRevisionNote] = useState('');
-  const [reviewSheetOpen, setReviewSheetOpen] = useState(false);
   const [rating, setRating] = useState(5);
   const [reviewComment, setReviewComment] = useState(
-    'Smooth deal from start to finish! Great communication and fast escrow payout.'
+    'Smooth shoot on location, crisp lighting, and fast turnaround.'
   );
-  const [showConfetti, setShowConfetti] = useState(false);
 
   if (!deal) {
     return (
-      <SafeAreaView style={styles.safe}>
-        <View style={{ padding: 20 }}>
-          <Text>Deal not found.</Text>
-        </View>
-      </SafeAreaView>
+      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
+        <Text style={TYPE.titleMd}>Deal not found</Text>
+      </View>
     );
   }
 
-  const activeIdx = getStepIndex(deal.status);
-  const contract = generateContractSummary(deal, brand, creator);
-  const currentUserId = role === 'brand' ? activeBrandId : activeCreatorId;
-  const hasReviewed = reviews.some((r) => r.deal_id === deal.id && r.from_user === currentUserId);
+  const activeIdx = stepIndexForStatus(deal.status);
+  const contract = buildContractSummary(deal, inf || brand, creator);
+  const latestDelivery = deal.deliverables_uploaded[deal.deliverables_uploaded.length - 1];
+  const myReviewExists = reviews.some(
+    (r) => r.deal_id === deal.id && r.from_user === activeUserId
+  );
+
+  const counterpartName = isHirer
+    ? `${creator?.name || 'Creator'} (${creator?.handle || ''})`
+    : inf
+    ? `${inf.name} (${inf.handle})`
+    : brand?.company_name || 'Brand';
 
   const handleConfirmFund = async () => {
-    setPaying(true);
-    await new Promise((r) => setTimeout(r, 450));
-    await fundEscrow(deal.id);
     hapticSuccess();
-    setPaying(false);
-    setPaySheetOpen(false);
+    await fundEscrow(deal.id);
+    setPayOpen(false);
   };
 
-  const handlePickDeliveryFile = async () => {
+  const handlePickFile = async () => {
     try {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['videos', 'images'],
-        quality: 0.8,
       });
       if (!res.canceled && res.assets[0]) {
-        setUploadUri(res.assets[0].uri);
-        setUploadFileName(res.assets[0].fileName || 'campaign_delivery.mp4');
+        setFileName(res.assets[0].fileName || 'final_reels_v1.mp4');
       }
     } catch {
-      // Keep sample clip
+      // Web fallback keeps default filename
     }
   };
 
-  const handleUploadSubmit = () => {
-    uploadDeliverable(deal.id, uploadUri, uploadFileName, uploadNote.trim());
+  const handleUpload = () => {
     hapticSuccess();
-    setUploadSheetOpen(false);
+    const previewUrl =
+      creator?.portfolio[0]?.media_url || STYLE_PHOTOS['Food & Dining'][0];
+    uploadDeliverable(deal.id, previewUrl, fileName, deliveryNote);
+    setUploadOpen(false);
   };
 
   const handleApprove = async () => {
-    await approveAndRelease(deal.id);
     hapticSuccess();
-    setShowConfetti(true);
-    setTimeout(() => setShowConfetti(false), 3500);
+    await approveAndRelease(deal.id, true);
+    setApproveOpen(false);
+    setConfetti(true);
+    setTimeout(() => setConfetti(false), 2600);
   };
 
-  const handleSimulate3Days = async () => {
-    await simulateAutoRelease(deal.id);
-    hapticSuccess();
-    setShowConfetti(true);
-    setTimeout(() => setShowConfetti(false), 3500);
+  const handleRevision = () => {
+    if (!revNote.trim()) return;
+    requestRevision(deal.id, revNote.trim());
+    setRevNote('');
+    setShowRevInput(false);
+    setApproveOpen(false);
   };
 
-  const handleReviewSubmit = () => {
-    const toUser = role === 'brand' ? deal.creator_id : deal.brand_id;
+  const handleSubmitReview = () => {
+    hapticSuccess();
     submitReview({
       dealId: deal.id,
-      toUser,
+      toUser: isHirer ? deal.creator_id : deal.hirer_id,
       rating,
-      comment: reviewComment.trim(),
+      comment: reviewComment.trim() || 'Great collaboration!',
     });
-    hapticSuccess();
-    setReviewSheetOpen(false);
+    setReviewOpen(false);
   };
 
-  return (
-    <SafeAreaView style={styles.safe}>
-      <ConfettiBurst visible={showConfetti || deal.status === 'paid'} />
+  // Context-aware StickyFooterBar CTA
+  let ctaLabel = 'View status';
+  let ctaTestId: string | undefined;
+  let ctaAction = () => {};
+  let ctaDisabled = false;
 
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
-        <Text style={styles.topTitle}>Deal & Escrow</Text>
+  if (isHirer && deal.status === 'agreed') {
+    ctaLabel = `Fund escrow ${formatAED(deal.amount_aed)}`;
+    ctaTestId = 'deal-fund-escrow-btn';
+    ctaAction = () => setPayOpen(true);
+  } else if (!isHirer && (deal.status === 'in_progress' || deal.status === 'revision_requested' || deal.status === 'funded')) {
+    ctaLabel = 'Upload delivery';
+    ctaTestId = 'deal-upload-delivery-btn';
+    ctaAction = () => setUploadOpen(true);
+  } else if (isHirer && deal.status === 'delivered') {
+    ctaLabel = 'Approve & release';
+    ctaTestId = 'deal-approve-release-btn';
+    ctaAction = () => setApproveOpen(true);
+  } else if (deal.status === 'paid' && !myReviewExists) {
+    ctaLabel = 'Leave a review';
+    ctaTestId = 'deal-leave-review-btn';
+    ctaAction = () => setReviewOpen(true);
+  } else if (deal.status === 'paid' && myReviewExists) {
+    ctaLabel = 'Review published';
+    ctaDisabled = true;
+  } else {
+    ctaLabel = isHirer ? 'Waiting on creator' : 'Waiting on hirer';
+    ctaDisabled = true;
+  }
+
+  return (
+    <View style={styles.container}>
+      <ConfettiBurst visible={confetti} />
+
+      <View style={[styles.header, { paddingTop: Math.max(14, insets.top + 8) }]}>
+        <IconButtonCircle
+          onPress={() => router.back()}
+          accessibilityLabel="Back"
+          icon={<ArrowLeft size={20} color={COLORS.ink} />}
+        />
+        <Text style={[TYPE.titleMd, { flex: 1 }]}>Deal & Escrow</Text>
         <EscrowChip state={deal.escrow_state} />
       </View>
+      <Hairline />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Deal Summary Header */}
-        <Card style={{ gap: 12 }}>
-          <View style={styles.rowBetween}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-              <Avatar
-                uri={role === 'brand' ? creator?.avatar || '' : brand?.logo_url || ''}
-                size={46}
-              />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.peerName}>
-                  {brand?.company_name} × {creator?.name}
-                </Text>
-                <Text style={styles.metaText}>{deal.deliverables}</Text>
-              </View>
-            </View>
-            <Text style={styles.amountBig}>{formatAED(deal.amount_aed)}</Text>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ padding: 24, paddingBottom: 150 }}
+      >
+        {/* Top Summary Card */}
+        <View style={styles.summaryCard}>
+          <Image
+            source={{ uri: creator?.portfolio[0]?.media_url }}
+            placeholder={{ blurhash: IMAGE_BLURHASH }}
+            contentFit="cover"
+            style={styles.summaryThumb}
+          />
+          <View style={{ flex: 1 }}>
+            <Text style={TYPE.titleMd} numberOfLines={2}>
+              {deal.title}
+            </Text>
+            <Text style={[TYPE.captionSm, { marginTop: 3 }]}>{counterpartName}</Text>
+            <Text style={[TYPE.displayMd, { marginTop: 8 }]}>
+              {formatAED(deal.amount_aed)}
+            </Text>
           </View>
+        </View>
 
-          {deal.status === 'revision_requested' && deal.revision_note ? (
-            <View style={styles.revBanner}>
-              <Text style={styles.revTitle}>Revision requested</Text>
-              <Text style={styles.revText}>{deal.revision_note}</Text>
-            </View>
-          ) : null}
+        {isHirer && inf ? (
+          <View style={{ marginTop: 14 }}>
+            <InfluencerPermitReminder influencer={inf} />
+          </View>
+        ) : null}
 
-          <PermitWarningBanner creator={creator} />
-        </Card>
-
-        {/* Vertical Timeline (X card-tracking style) */}
-        <Card style={{ gap: 4 }}>
-          <Text style={[styles.sectionTitle, { marginBottom: 8 }]}>Deal timeline</Text>
-          {TIMELINE_STEPS.map((st, idx) => {
+        {/* Vertical Timeline */}
+        <View style={styles.timelineSection}>
+          <Text style={[TYPE.displaySm, { marginBottom: 18 }]}>Progress</Text>
+          {TIMELINE.map((step, idx) => {
             const done = idx < activeIdx || deal.status === 'paid';
-            const current = idx === activeIdx && deal.status !== 'paid';
-            const isLast = idx === TIMELINE_STEPS.length - 1;
+            const active = idx === activeIdx && deal.status !== 'paid';
+            const isLast = idx === TIMELINE.length - 1;
+
             return (
-              <View key={st.key} style={styles.timelineRow}>
-                <View style={styles.timelineRail}>
+              <View key={step.key} style={styles.stepRow}>
+                <View style={styles.stepRail}>
                   <View
                     style={[
-                      styles.timelineDot,
-                      done && { backgroundColor: COLORS.green, borderColor: COLORS.green },
-                      current && { backgroundColor: COLORS.coral, borderColor: COLORS.coral },
+                      styles.stepDot,
+                      done && styles.stepDotDone,
+                      active && styles.stepDotActive,
                     ]}
                   >
-                    {done ? <Check size={11} color={COLORS.white} strokeWidth={3} /> : null}
+                    {done ? <Check size={11} color={COLORS.canvas} strokeWidth={3} /> : null}
                   </View>
                   {!isLast ? (
                     <View
                       style={[
-                        styles.timelineLine,
-                        done && { backgroundColor: COLORS.green },
+                        styles.stepLine,
+                        done && { backgroundColor: COLORS.ink },
                       ]}
                     />
                   ) : null}
                 </View>
-                <View style={{ flex: 1, paddingBottom: isLast ? 2 : 16 }}>
+                <View style={styles.stepContent}>
                   <Text
                     style={[
-                      styles.timelineLabel,
-                      (done || current) && { color: COLORS.ink, fontFamily: FONTS.bold },
+                      TYPE.titleMd,
+                      {
+                        color: active
+                          ? COLORS.primary
+                          : done
+                          ? COLORS.ink
+                          : COLORS.muted,
+                      },
                     ]}
                   >
-                    {st.label}
+                    {step.label}
                   </Text>
-                  <Text style={styles.timelineDesc}>{st.desc}</Text>
+                  <Text style={[TYPE.captionSm, { marginTop: 2 }]}>{step.caption}</Text>
                 </View>
               </View>
             );
           })}
-        </Card>
+        </View>
 
-        {/* Deliverables Uploaded */}
-        {deal.deliverable_uploads.length > 0 ? (
-          <Card style={{ gap: 10 }}>
-            <Text style={styles.sectionTitle}>Delivered files</Text>
-            {deal.deliverable_uploads.map((up) => (
-              <View key={up.id} style={styles.uploadRow}>
-                <Image source={{ uri: up.file_url }} style={styles.uploadThumb} />
-                <View style={{ flex: 1, gap: 2 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                    <BadgePill tone="ink" label={`v${up.version}`} />
-                    <Text style={styles.uploadName} numberOfLines={1}>
-                      {up.file_name}
-                    </Text>
-                  </View>
-                  <Text style={styles.metaText}>{up.note}</Text>
-                </View>
-              </View>
-            ))}
-          </Card>
-        ) : null}
-
-        {/* Collapsible Auto-Generated Contract Summary */}
-        <Card style={{ gap: 10 }}>
-          <Pressable
-            onPress={() => setContractExpanded(!contractExpanded)}
-            style={styles.rowBetween}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <FileText size={16} color={COLORS.ink} />
-              <Text style={styles.sectionTitle}>Contract summary</Text>
-            </View>
-            {contractExpanded ? (
-              <ChevronUp size={18} color={COLORS.muted} />
-            ) : (
-              <ChevronDown size={18} color={COLORS.muted} />
-            )}
-          </Pressable>
-
-          {contractExpanded ? (
-            <View style={{ gap: 9, marginTop: 4 }}>
-              <ContractRow label="Parties" value={contract.parties} />
-              <ContractRow label="Deliverables" value={contract.deliverables} />
-              <ContractRow label="Price" value={contract.price} />
-              <ContractRow label="Deadline" value={contract.deadline} />
-              <ContractRow label="Usage rights" value={contract.usageRights} />
-              <ContractRow label="Revisions" value={contract.revisionPolicy} />
-              <ContractRow label="UAE Permit" value={contract.permitClause} />
-              <ContractRow label="Escrow" value={contract.escrowTerms} />
-            </View>
-          ) : (
-            <Text style={styles.metaText}>
-              Tap to view auto-generated agreement, usage rights, UAE permit clause & escrow terms.
+        {/* Latest Delivery Preview */}
+        {latestDelivery ? (
+          <View style={styles.deliveryCard}>
+            <Text style={TYPE.titleMd}>Delivery v{latestDelivery.version}</Text>
+            <Image
+              source={{ uri: latestDelivery.file_url }}
+              placeholder={{ blurhash: IMAGE_BLURHASH }}
+              contentFit="cover"
+              style={styles.deliveryPreview}
+            />
+            <Text style={[TYPE.caption, { marginTop: 10 }]}>{latestDelivery.file_name}</Text>
+            <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 4 }]}>
+              {latestDelivery.note}
             </Text>
-          )}
-        </Card>
 
-        {/* Demo Dev Button: Simulate 3 days auto-release when delivered */}
-        {deal.status === 'delivered' ? (
-          <Pressable onPress={handleSimulate3Days} style={styles.devBtn}>
-            <FastForward size={14} color={COLORS.muted} />
-            <Text style={styles.devBtnText}>⏩ Demo: simulate 3 days (auto-release)</Text>
-          </Pressable>
+            {deal.status === 'delivered' ? (
+              <Button
+                label="Simulate 3 days (auto-release)"
+                variant="tertiary"
+                onPress={() => simulateAutoRelease(deal.id)}
+                icon={<FastForward size={14} color={COLORS.ink} />}
+                style={{ alignSelf: 'flex-start', marginTop: 8 }}
+              />
+            ) : null}
+          </View>
         ) : null}
+
+        {/* Collapsible Contract Summary */}
+        <Pressable
+          onPress={() => {
+            hapticLight();
+            setContractOpen((o) => !o);
+          }}
+          style={styles.contractBox}
+        >
+          <View style={styles.contractHeader}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+              <FileText size={18} color={COLORS.ink} />
+              <Text style={TYPE.titleMd}>Contract summary</Text>
+            </View>
+            {contractOpen ? (
+              <ChevronUp size={18} color={COLORS.ink} />
+            ) : (
+              <ChevronDown size={18} color={COLORS.ink} />
+            )}
+          </View>
+          {contractOpen ? (
+            <View style={styles.contractBody}>
+              <Text style={TYPE.captionSm}>Parties: {contract.parties}</Text>
+              <Text style={TYPE.captionSm}>Deliverables: {contract.deliverables}</Text>
+              <Text style={TYPE.captionSm}>Price: {contract.price}</Text>
+              <Text style={TYPE.captionSm}>Deadline: {contract.deadline}</Text>
+              <Text style={TYPE.captionSm}>Usage: {contract.usageRights}</Text>
+              <Text style={TYPE.captionSm}>Revisions: {contract.revisionPolicy}</Text>
+              <Text style={TYPE.captionSm}>Permit: {contract.permitClause}</Text>
+              <Text style={TYPE.captionSm}>Escrow: {contract.escrowTerms}</Text>
+            </View>
+          ) : null}
+        </Pressable>
 
         <DisclaimerFooter />
       </ScrollView>
 
-      {/* One Context-Aware Primary Button */}
-      <View style={styles.stickyBar}>
-        {role === 'brand' && deal.status === 'agreed' ? (
-          <PrimaryButton
-            testID="deal-fund-escrow-btn"
-            label={`Fund escrow ${formatAED(deal.amount_aed)}`}
-            variant="coral"
-            icon={<ShieldCheck size={17} color={COLORS.white} />}
-            onPress={() => setPaySheetOpen(true)}
-          />
-        ) : null}
+      <StickyFooterBar
+        testID={ctaTestId}
+        priceText={formatAED(deal.amount_aed)}
+        subtitleText={
+          deal.escrow_state === 'held'
+            ? 'Held in escrow'
+            : deal.escrow_state === 'released'
+            ? 'Released & paid'
+            : 'Escrow protected'
+        }
+        ctaLabel={ctaLabel}
+        onPress={ctaAction}
+        disabled={ctaDisabled}
+      />
 
-        {role === 'creator' && (deal.status === 'in_progress' || deal.status === 'funded' || deal.status === 'revision_requested') ? (
-          <PrimaryButton
-            testID="deal-upload-delivery-btn"
-            label="Upload delivery"
-            variant="coral"
-            icon={<Upload size={17} color={COLORS.white} />}
-            onPress={() => setUploadSheetOpen(true)}
-          />
-        ) : null}
-
-        {role === 'brand' && deal.status === 'delivered' ? (
-          <View style={{ gap: 8 }}>
-            <PrimaryButton
-              testID="deal-approve-release-btn"
-              label={`Approve & release ${formatAED(deal.amount_aed)}`}
-              variant="green"
-              icon={<Check size={17} color={COLORS.white} />}
-              onPress={handleApprove}
-            />
-            <PrimaryButton
-              label="Request revision"
-              variant="outline"
-              onPress={() => {
-                hapticMedium();
-                setRevisionSheetOpen(true);
-              }}
-            />
-          </View>
-        ) : null}
-
-        {deal.status === 'paid' ? (
-          <PrimaryButton
-            testID="deal-leave-review-btn"
-            label={hasReviewed ? 'Review submitted ✓' : 'Leave a review'}
-            variant={hasReviewed ? 'outline' : 'ink'}
-            disabled={hasReviewed}
-            icon={<Star size={16} color={hasReviewed ? COLORS.green : COLORS.amber} />}
-            onPress={() => setReviewSheetOpen(true)}
-          />
-        ) : null}
-
-        {role === 'creator' && deal.status === 'agreed' ? (
-          <PrimaryButton
-            label="Waiting for brand to fund escrow…"
-            variant="outline"
-            disabled
-            onPress={() => {}}
-          />
-        ) : null}
-
-        {role === 'brand' && (deal.status === 'in_progress' || deal.status === 'funded' || deal.status === 'revision_requested') ? (
-          <PrimaryButton
-            label="Waiting for creator delivery…"
-            variant="outline"
-            disabled
-            onPress={() => {}}
-          />
-        ) : null}
-
-        {role === 'creator' && deal.status === 'delivered' ? (
-          <PrimaryButton
-            label="Awaiting brand approval (3-day auto-release)…"
-            variant="outline"
-            disabled
-            onPress={() => {}}
-          />
-        ) : null}
-      </View>
-
-      {/* Stripe Test PaymentSheet / Mock Escrow Modal */}
+      {/* Fund Escrow (Stripe test mode) Sheet */}
       <BottomSheet
-        visible={paySheetOpen}
-        onClose={() => setPaySheetOpen(false)}
+        visible={payOpen}
+        onClose={() => setPayOpen(false)}
         title="Fund Collabo Escrow"
-        subtitle="Stripe test mode · capture_method: manual (funds held until approval)"
+        subtitle="Funds are held safely until you approve the final delivery"
       >
-        <View style={{ gap: 14 }}>
-          <Card style={{ backgroundColor: COLORS.surface, gap: 6 }}>
-            <View style={styles.rowBetween}>
-              <Text style={styles.metaText}>Deal amount</Text>
-              <Text style={styles.amountBig}>{formatAED(deal.amount_aed)}</Text>
-            </View>
-            <View style={styles.rowBetween}>
-              <Text style={styles.metaText}>Escrow protection</Text>
-              <BadgePill tone="green" label="Included" />
-            </View>
-          </Card>
-
-          <View style={styles.stripeCardBox}>
+        <View style={styles.stripeCard}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <CreditCard size={18} color={COLORS.ink} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.uploadName}>Visa •••• 4242</Text>
-              <Text style={styles.metaText}>Stripe test card · Exp 12/28 · CVC 424</Text>
-            </View>
-            <BadgePill tone="ink" label="Test" />
+            <Text style={TYPE.titleMd}>Visa •••• 4242</Text>
           </View>
-
-          <PrimaryButton
-            testID="stripe-confirm-fund-btn"
-            label={`Authorize & hold ${formatAED(deal.amount_aed)}`}
-            variant="coral"
-            loading={paying}
-            onPress={handleConfirmFund}
-          />
+          <Text style={[TYPE.captionSm, { marginTop: 6 }]}>
+            Stripe test mode · Manual capture hold ({formatAED(deal.amount_aed)})
+          </Text>
         </View>
+        <Button
+          testID="stripe-confirm-fund-btn"
+          label={`Hold ${formatAED(deal.amount_aed)} in escrow`}
+          variant="primary"
+          onPress={handleConfirmFund}
+          style={{ marginTop: 20 }}
+        />
       </BottomSheet>
 
-      {/* Creator Upload Delivery Sheet */}
+      {/* Upload Delivery Sheet */}
       <BottomSheet
-        visible={uploadSheetOpen}
-        onClose={() => setUploadSheetOpen(false)}
+        visible={uploadOpen}
+        onClose={() => setUploadOpen(false)}
         title="Upload delivery"
-        subtitle="Attach video/photo deliverables for brand review"
+        subtitle="Your hirer will review and release escrow"
       >
-        <View style={{ gap: 14 }}>
-          <Pressable onPress={handlePickDeliveryFile} style={styles.pickerBox}>
-            <Image source={{ uri: uploadUri }} style={styles.pickerThumb} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.uploadName}>{uploadFileName}</Text>
-              <Text style={styles.metaText}>Tap to choose another clip from device</Text>
-            </View>
-          </Pressable>
+        <Button
+          label="Choose file from device"
+          variant="secondary"
+          onPress={handlePickFile}
+          icon={<Upload size={16} color={COLORS.ink} />}
+        />
+        <AppTextInput
+          label="File name"
+          value={fileName}
+          onChangeText={setFileName}
+          containerStyle={{ marginTop: 16 }}
+        />
+        <AppTextInput
+          label="Delivery note"
+          value={deliveryNote}
+          onChangeText={setDeliveryNote}
+          multiline
+          containerStyle={{ marginTop: 14 }}
+        />
+        <Button
+          testID="confirm-upload-delivery-btn"
+          label="Submit delivery"
+          variant="primary"
+          onPress={handleUpload}
+          style={{ marginTop: 22 }}
+        />
+      </BottomSheet>
 
-          <View style={{ gap: 6 }}>
-            <Text style={styles.label}>Delivery note</Text>
-            <TextInput
-              value={uploadNote}
-              onChangeText={setUploadNote}
+      {/* Approve & Release / Request Revision Sheet */}
+      <BottomSheet
+        visible={approveOpen}
+        onClose={() => setApproveOpen(false)}
+        title="Review delivery"
+        subtitle="Approving releases escrow and verifies the creator's work credit"
+      >
+        {latestDelivery ? (
+          <Image
+            source={{ uri: latestDelivery.file_url }}
+            placeholder={{ blurhash: IMAGE_BLURHASH }}
+            contentFit="cover"
+            style={styles.deliveryPreview}
+          />
+        ) : null}
+        <Text style={[TYPE.caption, { marginTop: 12 }]}>
+          {latestDelivery?.file_name || 'Final deliverables'}
+        </Text>
+        <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 4 }]}>
+          {latestDelivery?.note || 'Ready for approval.'}
+        </Text>
+
+        <Button
+          testID="confirm-approve-release-btn"
+          label={`Approve & release ${formatAED(deal.amount_aed)}`}
+          variant="primary"
+          onPress={handleApprove}
+          style={{ marginTop: 20 }}
+        />
+
+        {!showRevInput ? (
+          <Button
+            label="Request revision"
+            variant="secondary"
+            onPress={() => setShowRevInput(true)}
+            style={{ marginTop: 10 }}
+          />
+        ) : (
+          <View style={{ marginTop: 14 }}>
+            <AppTextInput
+              label="Revision notes"
+              value={revNote}
+              onChangeText={setRevNote}
+              placeholder="e.g. Trim intro by 2 seconds"
               multiline
-              numberOfLines={3}
-              style={[styles.input, { height: 84, paddingTop: 10, textAlignVertical: 'top' }]}
+            />
+            <Button
+              label="Send revision request"
+              variant="secondary"
+              onPress={handleRevision}
+              style={{ marginTop: 10 }}
             />
           </View>
-
-          <PrimaryButton
-            testID="confirm-upload-delivery-btn"
-            label="Submit delivery to brand"
-            variant="coral"
-            onPress={handleUploadSubmit}
-          />
-        </View>
+        )}
       </BottomSheet>
 
-      {/* Request Revision Sheet */}
+      {/* Review Sheet (ink stars, never yellow) */}
       <BottomSheet
-        visible={revisionSheetOpen}
-        onClose={() => setRevisionSheetOpen(false)}
-        title="Request revision"
-        subtitle="1 round of creative revisions is included in the contract"
-      >
-        <View style={{ gap: 14 }}>
-          <TextInput
-            value={revisionNote}
-            onChangeText={setRevisionNote}
-            placeholder="Describe the adjustment you'd like (e.g. brighter intro caption)..."
-            multiline
-            numberOfLines={4}
-            style={[styles.input, { height: 100, paddingTop: 10, textAlignVertical: 'top' }]}
-          />
-          <PrimaryButton
-            label="Send revision request"
-            variant="ink"
-            onPress={() => {
-              requestRevision(deal.id, revisionNote.trim() || 'Please adjust the opening hook.');
-              setRevisionSheetOpen(false);
-            }}
-          />
-        </View>
-      </BottomSheet>
-
-      {/* Review Sheet */}
-      <BottomSheet
-        visible={reviewSheetOpen}
-        onClose={() => setReviewSheetOpen(false)}
+        visible={reviewOpen}
+        onClose={() => setReviewOpen(false)}
         title="Leave a verified review"
-        subtitle={`Rate your deal with ${role === 'brand' ? creator?.name : brand?.company_name}`}
+        subtitle={`Rate your collaboration with ${counterpartName}`}
       >
-        <View style={{ gap: 16 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 12 }}>
-            {[1, 2, 3, 4, 5].map((star) => (
-              <Pressable key={star} onPress={() => setRating(star)}>
-                <Star
-                  size={34}
-                  color={COLORS.amber}
-                  fill={star <= rating ? COLORS.amber : 'transparent'}
-                />
-              </Pressable>
-            ))}
-          </View>
-
-          <TextInput
-            value={reviewComment}
-            onChangeText={setReviewComment}
-            multiline
-            numberOfLines={4}
-            style={[styles.input, { height: 96, paddingTop: 10, textAlignVertical: 'top' }]}
-          />
-
-          <PrimaryButton
-            testID="submit-review-btn"
-            label="Publish Verified deal review"
-            variant="coral"
-            onPress={handleReviewSubmit}
-          />
+        <View style={styles.starsRow}>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <Pressable key={n} onPress={() => setRating(n)} hitSlop={8}>
+              <Star
+                size={30}
+                color={COLORS.ink}
+                fill={n <= rating ? COLORS.ink : 'none'}
+                strokeWidth={1.8}
+              />
+            </Pressable>
+          ))}
         </View>
+        <AppTextInput
+          label="Comment"
+          value={reviewComment}
+          onChangeText={setReviewComment}
+          multiline
+          containerStyle={{ marginTop: 18 }}
+        />
+        <Button
+          testID="submit-review-btn"
+          label="Publish review"
+          variant="primary"
+          onPress={handleSubmitReview}
+          style={{ marginTop: 22 }}
+        />
       </BottomSheet>
-    </SafeAreaView>
-  );
-}
-
-function ContractRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={{ gap: 2 }}>
-      <Text style={styles.contractKey}>{label}</Text>
-      <Text style={styles.contractVal}>{value}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  topBar: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
+    gap: 12,
   },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
-    alignItems: 'center',
-    justifyContent: 'center',
+  summaryCard: {
+    flexDirection: 'row',
+    gap: 14,
+    padding: 16,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: COLORS.line,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
   },
-  topTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  scroll: { padding: 18, paddingBottom: 140, gap: 14 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  peerName: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink },
-  metaText: { fontFamily: FONTS.regular, fontSize: 12.5, color: COLORS.muted, lineHeight: 18 },
-  amountBig: { fontFamily: FONTS.bold, fontSize: 18, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  sectionTitle: { fontFamily: FONTS.bold, fontSize: 16, color: COLORS.ink },
-  timelineRow: { flexDirection: 'row', gap: 12 },
-  timelineRail: { alignItems: 'center', width: 22 },
-  timelineDot: {
+  summaryThumb: {
+    width: 68,
+    height: 68,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  timelineSection: {
+    marginTop: 28,
+  },
+  stepRow: {
+    flexDirection: 'row',
+    gap: 14,
+  },
+  stepRail: {
+    alignItems: 'center',
+    width: 22,
+  },
+  stepDot: {
     width: 20,
     height: 20,
     borderRadius: 10,
-    borderWidth: 2,
-    borderColor: '#D6D1C7',
-    backgroundColor: COLORS.white,
+    borderWidth: 1.5,
+    borderColor: COLORS.borderStrong,
+    backgroundColor: COLORS.canvas,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  timelineLine: {
-    width: 2,
+  stepDotDone: {
+    backgroundColor: COLORS.ink,
+    borderColor: COLORS.ink,
+  },
+  stepDotActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  stepLine: {
+    width: 1.5,
     flex: 1,
-    backgroundColor: '#E5E0D7',
-    marginVertical: 2,
+    minHeight: 28,
+    backgroundColor: COLORS.hairline,
+    marginVertical: 3,
   },
-  timelineLabel: { fontFamily: FONTS.semibold, fontSize: 14, color: COLORS.muted },
-  timelineDesc: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.muted, marginTop: 1 },
-  uploadRow: {
-    flexDirection: 'row',
-    gap: 10,
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    padding: 10,
-    borderRadius: 12,
+  stepContent: {
+    flex: 1,
+    paddingBottom: 20,
   },
-  uploadThumb: { width: 54, height: 54, borderRadius: 10, backgroundColor: COLORS.inkSoft },
-  uploadName: { fontFamily: FONTS.bold, fontSize: 13.5, color: COLORS.ink, flexShrink: 1 },
-  contractKey: { fontFamily: FONTS.bold, fontSize: 11.5, color: COLORS.muted, textTransform: 'uppercase' },
-  contractVal: { fontFamily: FONTS.regular, fontSize: 13.5, color: COLORS.ink, lineHeight: 19 },
-  revBanner: {
-    backgroundColor: COLORS.amberSoft,
-    padding: 10,
-    borderRadius: 10,
-    gap: 2,
-  },
-  revTitle: { fontFamily: FONTS.bold, fontSize: 12.5, color: '#8C5208' },
-  revText: { fontFamily: FONTS.regular, fontSize: 12.5, color: '#8C5208' },
-  devBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: '#D4CFC5',
-  },
-  devBtnText: { fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.muted },
-  stickyBar: {
+  deliveryCard: {
+    marginTop: 14,
     padding: 16,
-    paddingBottom: 24,
-    backgroundColor: COLORS.white,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+  },
+  deliveryPreview: {
+    width: '100%',
+    height: 170,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+    marginTop: 12,
+  },
+  contractBox: {
+    marginTop: 20,
+    padding: 16,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+  },
+  contractHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  contractBody: {
+    marginTop: 14,
+    paddingTop: 14,
     borderTopWidth: 1,
-    borderColor: COLORS.line,
+    borderTopColor: COLORS.hairlineSoft,
+    gap: 8,
   },
-  stripeCardBox: {
+  stripeCard: {
+    padding: 16,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  starsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.white,
-  },
-  pickerBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: COLORS.surface,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  pickerThumb: { width: 52, height: 52, borderRadius: 10 },
-  label: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  input: {
-    height: 48,
-    borderRadius: RADIUS.input,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 14.5,
-    color: COLORS.ink,
+    justifyContent: 'center',
+    gap: 14,
+    paddingVertical: 10,
   },
 });

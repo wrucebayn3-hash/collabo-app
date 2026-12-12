@@ -1,443 +1,578 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
-  Image,
-  Pressable,
-  SafeAreaView,
+  Dimensions,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeft,
-  CheckCircle2,
+  Camera,
+  Check,
+  Clock,
+  Film,
+  Heart,
   MapPin,
-  Send,
-  Star,
+  MessageCircle,
+  Share2,
+  Sparkles,
   Video,
 } from 'lucide-react-native';
-import { COLORS, FONTS, formatAED, formatNumber, RADIUS } from '@/theme/tokens';
 import {
+  COLORS,
+  FONTS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+  formatAED,
+} from '@/theme/tokens';
+import { useAppStore } from '@/store/useAppStore';
+import { UsageRights } from '@/types/models';
+import {
+  CREATOR_TYPE_SINGULAR,
+  UNIT_LABELS,
+  suggestServicePrice,
+} from '@/lib/pricing';
+import {
+  AppTextInput,
   Avatar,
-  BadgePill,
-  Card,
+  Badge,
+  Button,
   DisclaimerFooter,
   FilterChip,
-  PermitBadge,
-  PermitWarningBanner,
-  PrimaryButton,
-  RatingPill,
+  Hairline,
+  IconButtonCircle,
+  StickyFooterBar,
   VerifiedBadge,
 } from '@/components/ui';
-import { BottomSheet } from '@/components/BottomSheet';
 import { PriceHistogram } from '@/components/PriceHistogram';
-import { useAppStore } from '@/store/useAppStore';
-import { getBenchmarkNarrative, suggestPrice } from '@/lib/pricing';
-import { UsageRights } from '@/types/models';
-import { USAGE_RIGHTS_LABELS } from '@/lib/contract';
-import { hapticSuccess } from '@/lib/haptics';
+import { BottomSheet } from '@/components/BottomSheet';
+import { hapticLight } from '@/lib/haptics';
 
-export default function PublicCreatorProfileScreen() {
-  const { id, jobId } = useLocalSearchParams<{ id: string; jobId?: string }>();
+const { width: SCREEN_W } = Dimensions.get('window');
+
+export default function CreatorProfileScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const insets = useSafeAreaInsets();
   const creators = useAppStore((s) => s.creators);
-  const jobs = useAppStore((s) => s.jobs);
+  const briefs = useAppStore((s) => s.briefs);
   const reviews = useAppStore((s) => s.reviews);
-  const activeBrandId = useAppStore((s) => s.activeBrandId);
+  const savedCreatorIds = useAppStore((s) => s.savedCreatorIds);
+  const toggleSaveCreator = useAppStore((s) => s.toggleSaveCreator);
+  const getActiveHirerId = useAppStore((s) => s.getActiveHirerId);
+  const getActiveHirerRole = useAppStore((s) => s.getActiveHirerRole);
   const getOrCreateConversation = useAppStore((s) => s.getOrCreateConversation);
   const sendOffer = useAppStore((s) => s.sendOffer);
+  const showToast = useAppStore((s) => s.showToast);
 
-  const creator = creators.find((c) => c.id === id) || creators[17];
-  const job = jobId ? jobs.find((j) => j.id === jobId) : jobs[0];
-  const creatorReviews = reviews.filter((r) => r.to_user === creator.id);
-
-  const narrative = getBenchmarkNarrative(
-    creator.platform,
-    creator.followers,
-    creator.engagement_rate
+  const creator = creators.find((c) => c.id === id) || creators[0];
+  const creatorReviews = useMemo(
+    () => reviews.filter((r) => r.to_user === creator.id),
+    [reviews, creator.id]
   );
 
-  const [sugLo, sugHi] = suggestPrice(
-    creator.platform,
-    creator.followers,
-    creator.engagement_rate,
-    job?.niche || creator.niches[0],
-    job?.deliverable_type || (creator.platform === 'tiktok' ? 'tiktok' : 'reel'),
-    job?.deliverable_qty || 3
+  const primaryBrief = briefs[0];
+  const [lo, hi] = useMemo(
+    () =>
+      suggestServicePrice({
+        services: primaryBrief?.service_keys || ['reel_shoot', 'reel_edit'],
+        tier: creator.tier,
+        qty: primaryBrief?.qty || 3,
+        rush: primaryBrief?.rush || false,
+        usage: primaryBrief?.usage || 'organic',
+      }),
+    [creator.tier, primaryBrief]
   );
 
+  const [photoIdx, setPhotoIdx] = useState(0);
   const [offerOpen, setOfferOpen] = useState(false);
-  const [priceStr, setPriceStr] = useState('4800');
-  const [deliverables, setDeliverables] = useState(
-    job?.deliverables || `3 × ${creator.platform === 'tiktok' ? 'TikTok' : 'Reel'}, 1 × story set`
+  const [offerPrice, setOfferPrice] = useState('2800');
+  const [offerDeliv, setOfferDeliv] = useState(
+    primaryBrief?.deliverables || 'Shoot + edit 3 café reels'
   );
-  const [deadline, setDeadline] = useState(
-    new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10)
+  const [offerDeadline, setOfferDeadline] = useState(
+    primaryBrief?.shoot_date || 'This Thursday'
   );
-  const [usage, setUsage] = useState<UsageRights>('organic_only');
+  const [usage, setUsage] = useState<UsageRights>('organic');
+
+  const saved = savedCreatorIds.includes(creator.id);
+  const bannerW = Math.min(SCREEN_W, 410);
+
+  const handleMessage = () => {
+    const conv = getOrCreateConversation(
+      getActiveHirerId(),
+      getActiveHirerRole(),
+      creator.id,
+      primaryBrief?.id || null
+    );
+    router.push(`/chat/${conv.id}`);
+  };
 
   const handleSendOffer = () => {
-    const conv = getOrCreateConversation(activeBrandId, creator.id, job?.id || null);
-    const price = parseInt(priceStr.replace(/[^0-9]/g, ''), 10) || 4800;
+    const numeric = parseInt(offerPrice.replace(/[^\d]/g, ''), 10) || lo;
+    const conv = getOrCreateConversation(
+      getActiveHirerId(),
+      getActiveHirerRole(),
+      creator.id,
+      primaryBrief?.id || null
+    );
     sendOffer({
       conversationId: conv.id,
-      price,
-      deliverables: deliverables.trim() || '3 × TikTok',
-      deadline,
+      price: numeric,
+      deliverables: offerDeliv || 'Shoot + edit 3 reels',
+      deadline: offerDeadline || 'This Thursday',
       usage_rights: usage,
     });
-    hapticSuccess();
     setOfferOpen(false);
     router.push(`/chat/${conv.id}`);
   };
 
+  const ServiceIcon =
+    creator.creator_type === 'photographer'
+      ? Camera
+      : creator.creator_type === 'editor'
+      ? Film
+      : creator.creator_type === 'videographer'
+      ? Video
+      : Sparkles;
+
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} style={styles.backBtn}>
-          <ArrowLeft size={20} color={COLORS.ink} />
-        </Pressable>
-        <Text style={styles.topTitle}>{creator.handle}</Text>
-        <View style={{ width: 40 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Hero */}
-        <Card style={{ gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-            <Avatar uri={creator.avatar} size={68} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{creator.name}</Text>
-              <Text style={styles.handle}>
-                {creator.handle} · {creator.platform.toUpperCase()}
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 }}>
-                <MapPin size={13} color={COLORS.muted} />
-                <Text style={styles.metaText}>
-                  {creator.location.city}, {creator.location.country} ·{' '}
-                  {creator.languages.map((l) => l.toUpperCase()).join(' / ')}
-                </Text>
-              </View>
-            </View>
-          </View>
-
-          {/* Trust pills */}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-            {creator.verified_stats ? (
-              <VerifiedBadge />
-            ) : (
-              <BadgePill tone="neutral" label="Engagement outside typical band" />
-            )}
-            <PermitBadge creator={creator} />
-            <RatingPill rating={creator.rating} count={creator.review_count} />
-          </View>
-
-          <Text style={styles.bio}>{creator.bio}</Text>
-
-          <PermitWarningBanner creator={creator} />
-        </Card>
-
-        {/* Verified Stats Card */}
-        <Card style={{ gap: 12 }}>
-          <View style={styles.rowBetween}>
-            <Text style={styles.sectionTitle}>Verified stats</Text>
-            <BadgePill
-              tone={creator.verified_stats ? 'green' : 'amber'}
-              label={`${creator.tier} · ${creator.platform}`}
-            />
-          </View>
-
-          <View style={styles.statsGrid}>
-            <View style={styles.statBox}>
-              <Text style={styles.statBig}>{formatNumber(creator.followers)}</Text>
-              <Text style={styles.statLabel}>Followers</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statBig}>{creator.engagement_rate}%</Text>
-              <Text style={styles.statLabel}>Engagement rate</Text>
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.benchBox,
-              {
-                backgroundColor:
-                  narrative.status === 'anomaly' ? COLORS.amberSoft : COLORS.greenSoft,
-              },
-            ]}
+    <View style={styles.container}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 140 }}
+      >
+        {/* Full-bleed photo banner carousel */}
+        <View style={styles.bannerWrap}>
+          <ScrollView
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(e.nativeEvent.contentOffset.x / Math.max(1, bannerW));
+              setPhotoIdx(idx);
+            }}
           >
-            <CheckCircle2
-              size={15}
-              color={narrative.status === 'anomaly' ? '#B4690E' : COLORS.green}
+            {creator.portfolio.map((item) => (
+              <Image
+                key={item.id}
+                source={{ uri: item.media_url }}
+                placeholder={{ blurhash: IMAGE_BLURHASH }}
+                transition={250}
+                contentFit="cover"
+                style={{ width: bannerW, height: 340 }}
+              />
+            ))}
+          </ScrollView>
+
+          <View style={[styles.floatingHeader, { top: Math.max(14, insets.top + 8) }]}>
+            <IconButtonCircle
+              overPhoto
+              onPress={() => router.back()}
+              accessibilityLabel="Back"
+              icon={<ArrowLeft size={20} color={COLORS.ink} />}
             />
-            <Text
-              style={[
-                styles.benchText,
-                { color: narrative.status === 'anomaly' ? '#8C5208' : COLORS.green },
-              ]}
-            >
-              {narrative.text}
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <IconButtonCircle
+                overPhoto
+                onPress={() => showToast('Link copied', `collabo.app/${creator.handle}`, 'info')}
+                accessibilityLabel="Share"
+                icon={<Share2 size={18} color={COLORS.ink} />}
+              />
+              <IconButtonCircle
+                overPhoto
+                onPress={() => {
+                  hapticLight();
+                  toggleSaveCreator(creator.id);
+                }}
+                accessibilityLabel="Save"
+                icon={
+                  <Heart
+                    size={18}
+                    color={saved ? COLORS.primary : COLORS.ink}
+                    fill={saved ? COLORS.primary : 'none'}
+                  />
+                }
+              />
+            </View>
+          </View>
+
+          <View style={styles.photoCounter}>
+            <Text style={styles.photoCounterText}>
+              {photoIdx + 1} / {creator.portfolio.length}
+            </Text>
+          </View>
+        </View>
+
+        {/* Identity + Hero Stat Display */}
+        <View style={styles.section}>
+          <Text style={TYPE.displayLg}>{creator.name}</Text>
+          <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 4 }]}>
+            {creator.handle} · {CREATOR_TYPE_SINGULAR[creator.creator_type]} · {creator.city}
+          </Text>
+
+          {/* Centered hero stat block */}
+          <View style={styles.heroStatBlock}>
+            <View style={styles.heroBadges}>
+              {creator.id_verified ? <VerifiedBadge label="ID verified" /> : null}
+              {creator.portfolio_verified ? <VerifiedBadge label="Portfolio verified" /> : null}
+              {!creator.id_verified ? <Badge tone="escrow" label="ID unverified" /> : null}
+            </View>
+            <Text style={TYPE.statDisplay}>
+              {creator.rating > 0 ? creator.rating.toFixed(1) : 'New'}
+            </Text>
+            <Text style={[TYPE.caption, { color: COLORS.muted, marginTop: 4 }]}>
+              {creator.rating > 0
+                ? `★ rating · ${creator.reviews_count} verified reviews`
+                : 'Brand-new creator on Collabo'}
             </Text>
           </View>
 
-          {/* Audience location bars */}
-          <View style={{ gap: 6 }}>
-            <Text style={styles.subLabel}>Audience locations</Text>
-            {Object.entries(creator.audience_locations).map(([country, pct]) => (
-              <View key={country} style={styles.barRow}>
-                <Text style={styles.barCountry}>{country}</Text>
-                <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${pct}%` }]} />
-                </View>
-                <Text style={styles.barPct}>{pct}%</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-
-        {/* Top posts */}
-        <Card style={{ gap: 10 }}>
-          <Text style={styles.sectionTitle}>Top posts</Text>
-          {creator.top_posts.map((tp, idx) => (
-            <View key={idx} style={styles.topPostRow}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.topPostTitle}>{tp.title}</Text>
-                <Text style={styles.metaText}>{tp.type}</Text>
-              </View>
-              <BadgePill tone="green" label={`${tp.engagement_rate}% ER`} />
+          {/* 3 ink stat columns */}
+          <View style={styles.statRow}>
+            <View style={styles.statCol}>
+              <Text style={TYPE.displayMd}>{creator.deals_done}</Text>
+              <Text style={TYPE.captionSm}>Deals done</Text>
             </View>
-          ))}
-        </Card>
-
-        {/* Packages */}
-        <View style={{ gap: 10 }}>
-          <Text style={styles.sectionTitle}>Packages</Text>
-          {creator.packages.map((pkg) => (
-            <Card key={pkg.id} style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.topPostTitle}>{pkg.title}</Text>
-                <Text style={styles.metaText}>{pkg.turnaround_days}-day delivery</Text>
-              </View>
-              <Text style={styles.money}>{formatAED(pkg.price_aed)}</Text>
-            </Card>
-          ))}
+            <View style={styles.statDivider} />
+            <View style={styles.statCol}>
+              <Text style={TYPE.displayMd}>{creator.response_time}</Text>
+              <Text style={TYPE.captionSm}>Response</Text>
+            </View>
+            <View style={styles.statDivider} />
+            <View style={styles.statCol}>
+              <Text style={TYPE.displayMd}>{formatAED(creator.day_rate_aed)}</Text>
+              <Text style={TYPE.captionSm}>Day rate</Text>
+            </View>
+          </View>
         </View>
 
-        {/* Portfolio Grid */}
-        <View style={{ gap: 10 }}>
-          <Text style={styles.sectionTitle}>Portfolio</Text>
-          <View style={styles.grid}>
-            {creator.portfolio.map((item) => (
-              <View key={item.id} style={styles.gridItem}>
-                <Image source={{ uri: item.media_url }} style={styles.gridImg} />
-                {item.type === 'video' ? (
-                  <View style={styles.videoTag}>
-                    <Video size={11} color={COLORS.white} />
+        <Hairline style={{ marginVertical: 28 }} />
+
+        {/* Verified Work Credits */}
+        {creator.credits.length > 0 ? (
+          <>
+            <View style={styles.section}>
+              <Text style={TYPE.displaySm}>Verified credits</Text>
+              <View style={styles.creditsWrap}>
+                {creator.credits.map((cr, idx) => (
+                  <View key={idx} style={styles.creditPill}>
+                    <Check size={13} color={COLORS.trust} strokeWidth={2.6} />
+                    <Text style={TYPE.caption}>{cr.label}</Text>
                   </View>
-                ) : null}
+                ))}
+              </View>
+            </View>
+            <Hairline style={{ marginVertical: 28 }} />
+          </>
+        ) : null}
+
+        {/* What you get (Services as amenity-style rows) */}
+        <View style={styles.section}>
+          <Text style={TYPE.displaySm}>What you get</Text>
+          <View style={{ marginTop: 16, gap: 18 }}>
+            {creator.services.map((svc) => (
+              <View key={svc.id} style={styles.serviceRow}>
+                <View style={styles.serviceIconBox}>
+                  <ServiceIcon size={20} color={COLORS.ink} strokeWidth={1.8} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                    <Text style={[TYPE.titleMd, { flex: 1 }]}>{svc.title}</Text>
+                    <Text style={styles.priceBold}>
+                      {formatAED(svc.price_aed)} {UNIT_LABELS[svc.unit] || ''}
+                    </Text>
+                  </View>
+                  <Text style={[TYPE.captionSm, { marginTop: 3 }]}>
+                    {svc.turnaround_days}d delivery · {svc.includes.join(' · ')}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>
         </View>
+
+        <Hairline style={{ marginVertical: 28 }} />
+
+        {/* Gear & Coverage */}
+        <View style={styles.section}>
+          <Text style={TYPE.displaySm}>Kit & availability</Text>
+          <View style={styles.factRow}>
+            <Camera size={18} color={COLORS.ink} strokeWidth={1.8} />
+            <Text style={[TYPE.bodySm, { flex: 1 }]}>{creator.gear}</Text>
+          </View>
+          <View style={styles.factRow}>
+            <MapPin size={18} color={COLORS.ink} strokeWidth={1.8} />
+            <Text style={[TYPE.bodySm, { flex: 1 }]}>
+              Based in {creator.city} · Travels to {creator.travels_to.join(', ')}
+            </Text>
+          </View>
+          <View style={styles.factRow}>
+            <Clock size={18} color={COLORS.ink} strokeWidth={1.8} />
+            <Text style={[TYPE.bodySm, { flex: 1 }]}>
+              Languages: {creator.languages.map((l) => l.toUpperCase()).join(' · ')}
+            </Text>
+          </View>
+        </View>
+
+        <Hairline style={{ marginVertical: 28 }} />
 
         {/* Reviews */}
-        <View style={{ gap: 10 }}>
-          <Text style={styles.sectionTitle}>Reviews ({creatorReviews.length})</Text>
-          {creatorReviews.map((rev) => (
-            <Card key={rev.id} style={{ gap: 8 }}>
-              <View style={styles.rowBetween}>
-                <Text style={styles.topPostTitle}>{rev.from_name}</Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                  {rev.verified_deal ? <BadgePill tone="green" label="Verified deal" /> : null}
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                    <Star size={12} color={COLORS.amber} fill={COLORS.amber} />
-                    <Text style={styles.topPostTitle}>{rev.rating}.0</Text>
+        <View style={styles.section}>
+          <Text style={TYPE.displaySm}>
+            {creatorReviews.length > 0
+              ? `★ ${creator.rating.toFixed(1)} · ${creatorReviews.length} reviews`
+              : 'No reviews yet'}
+          </Text>
+          {creatorReviews.length > 0 ? (
+            <View style={{ marginTop: 16, gap: 16 }}>
+              {creatorReviews.map((rev) => (
+                <View key={rev.id} style={styles.reviewCard}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                    <Avatar uri={rev.from_avatar} size={38} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={TYPE.caption}>{rev.from_name}</Text>
+                      <Text style={TYPE.captionSm}>
+                        {rev.from_handle || 'Verified hirer'} · ★ {rev.rating.toFixed(1)}
+                      </Text>
+                    </View>
+                    {rev.verified_deal ? <VerifiedBadge label="Verified deal" /> : null}
                   </View>
+                  <Text style={[TYPE.bodySm, { marginTop: 10 }]} numberOfLines={3}>
+                    {rev.comment}
+                  </Text>
                 </View>
+              ))}
+            </View>
+          ) : (
+            <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
+              Be the first to book {creator.name} — every deal is protected by Collabo Escrow.
+            </Text>
+          )}
+        </View>
+
+        <Hairline style={{ marginVertical: 28 }} />
+
+        {/* Meet your creator card */}
+        <View style={styles.section}>
+          <View style={styles.creatorBioCard}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <Avatar uri={creator.avatar} size={52} />
+              <View style={{ flex: 1 }}>
+                <Text style={TYPE.titleMd}>About {creator.name.split(' ')[0]}</Text>
+                <Text style={TYPE.captionSm}>Typically replies in {creator.response_time}</Text>
               </View>
-              <Text style={styles.bio}>{rev.comment}</Text>
-            </Card>
-          ))}
+            </View>
+            <Text style={[TYPE.bodySm, { marginTop: 12 }]}>{creator.bio}</Text>
+            <Button
+              label="Message creator"
+              variant="secondary"
+              onPress={handleMessage}
+              icon={<MessageCircle size={16} color={COLORS.ink} />}
+              style={{ marginTop: 16 }}
+            />
+          </View>
         </View>
 
         <DisclaimerFooter />
       </ScrollView>
 
-      {/* Sticky Send Offer CTA */}
-      <View style={styles.stickyBar}>
-        <PrimaryButton
-          testID="creator-send-offer-cta"
-          label="Send offer"
-          variant="coral"
-          icon={<Send size={16} color={COLORS.white} />}
-          onPress={() => setOfferOpen(true)}
-        />
-      </View>
+      {/* Sticky Footer Bar */}
+      <StickyFooterBar
+        testID="creator-send-offer-cta"
+        priceText={`From ${formatAED(creator.starting_price_aed)} ${creator.starting_unit}`}
+        subtitleText={`Suggested: ${lo.toLocaleString('en-US')}–${hi.toLocaleString('en-US')} AED`}
+        ctaLabel="Send offer"
+        onPress={() => setOfferOpen(true)}
+      />
 
       {/* Offer Composer Bottom Sheet */}
       <BottomSheet
         visible={offerOpen}
         onClose={() => setOfferOpen(false)}
-        title={`Send offer to ${creator.name}`}
-        subtitle={`${creator.handle} · Funds stay in escrow until approval`}
+        title={`Send offer to ${creator.name.split(' ')[0]}`}
+        subtitle="Funds stay in escrow until you approve delivery"
       >
-        <View style={{ gap: 14 }}>
-          <PermitWarningBanner creator={creator} />
+        <PriceHistogram
+          lo={lo}
+          hi={hi}
+          currentPrice={parseInt(offerPrice.replace(/[^\d]/g, ''), 10) || undefined}
+        />
 
-          <PriceHistogram
-            lo={sugLo}
-            hi={sugHi}
-            currentPrice={parseInt(priceStr, 10) || undefined}
+        <AppTextInput
+          testID="offer-price-input"
+          label="Offer price (AED)"
+          value={offerPrice}
+          onChangeText={setOfferPrice}
+          keyboardType="numeric"
+          containerStyle={{ marginTop: 18 }}
+        />
+
+        <AppTextInput
+          label="Deliverables"
+          value={offerDeliv}
+          onChangeText={setOfferDeliv}
+          containerStyle={{ marginTop: 14 }}
+        />
+
+        <AppTextInput
+          label="Shoot date / deadline"
+          value={offerDeadline}
+          onChangeText={setOfferDeadline}
+          containerStyle={{ marginTop: 14 }}
+        />
+
+        <Text style={[TYPE.caption, { marginTop: 18, marginBottom: 10 }]}>Usage rights</Text>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <FilterChip
+            label="Organic"
+            active={usage === 'organic'}
+            onPress={() => setUsage('organic')}
           />
-
-          <View style={{ gap: 6 }}>
-            <Text style={styles.subLabel}>Offer price (AED)</Text>
-            <TextInput
-              testID="offer-price-input"
-              value={priceStr}
-              onChangeText={setPriceStr}
-              keyboardType="numeric"
-              style={styles.input}
-            />
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <Text style={styles.subLabel}>Deliverables</Text>
-            <TextInput
-              value={deliverables}
-              onChangeText={setDeliverables}
-              style={styles.input}
-            />
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <Text style={styles.subLabel}>Deadline (YYYY-MM-DD)</Text>
-            <TextInput value={deadline} onChangeText={setDeadline} style={styles.input} />
-          </View>
-
-          <View style={{ gap: 6 }}>
-            <Text style={styles.subLabel}>Usage rights</Text>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7 }}>
-              {(Object.keys(USAGE_RIGHTS_LABELS) as UsageRights[]).map((u) => (
-                <FilterChip
-                  key={u}
-                  label={u.replace(/_/g, ' ')}
-                  active={usage === u}
-                  onPress={() => setUsage(u)}
-                />
-              ))}
-            </View>
-          </View>
-
-          <PrimaryButton
-            testID="offer-submit-cta"
-            label={`Send offer · ${formatAED(parseInt(priceStr, 10) || 0)}`}
-            variant="coral"
-            onPress={handleSendOffer}
+          <FilterChip
+            label="Paid ads (1.5×)"
+            active={usage === 'paid_ads'}
+            onPress={() => setUsage('paid_ads')}
           />
         </View>
+
+        <Button
+          testID="offer-submit-cta"
+          label={`Send offer · AED ${(parseInt(offerPrice, 10) || lo).toLocaleString('en-US')}`}
+          variant="primary"
+          onPress={handleSendOffer}
+          style={{ marginTop: 24 }}
+        />
       </BottomSheet>
-    </SafeAreaView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: COLORS.surface },
-  topBar: {
+  container: {
+    flex: 1,
+    backgroundColor: COLORS.canvas,
+  },
+  bannerWrap: {
+    width: '100%',
+    height: 340,
+    backgroundColor: COLORS.surfaceSoft,
+    position: 'relative',
+  },
+  floatingHeader: {
+    position: 'absolute',
+    left: 20,
+    right: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
   },
-  backBtn: {
+  photoCounter: {
+    position: 'absolute',
+    bottom: 14,
+    right: 16,
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  photoCounterText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12,
+    color: COLORS.canvas,
+  },
+  section: {
+    paddingHorizontal: 24,
+    paddingTop: 22,
+  },
+  heroStatBlock: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    marginTop: 16,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: COLORS.hairlineSoft,
+  },
+  heroBadges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  statRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+  },
+  statCol: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 2,
+  },
+  statDivider: {
+    width: 1,
+    height: 32,
+    backgroundColor: COLORS.hairlineSoft,
+  },
+  creditsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 14,
+  },
+  creditPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
+  },
+  serviceRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 14,
+  },
+  serviceIconBox: {
     width: 40,
     height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.white,
+    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.line,
   },
-  topTitle: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink },
-  scroll: { padding: 18, paddingBottom: 110, gap: 14 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  name: { fontFamily: FONTS.bold, fontSize: 21, color: COLORS.ink, letterSpacing: -0.3 },
-  handle: { fontFamily: FONTS.medium, fontSize: 13, color: COLORS.muted },
-  metaText: { fontFamily: FONTS.regular, fontSize: 12.5, color: COLORS.muted },
-  bio: { fontFamily: FONTS.regular, fontSize: 14, color: COLORS.ink, lineHeight: 20 },
-  sectionTitle: { fontFamily: FONTS.bold, fontSize: 17, color: COLORS.ink },
-  subLabel: { fontFamily: FONTS.semibold, fontSize: 13, color: COLORS.ink },
-  statsGrid: { flexDirection: 'row', gap: 10 },
-  statBox: {
-    flex: 1,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-  },
-  statBig: { fontFamily: FONTS.bold, fontSize: 22, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  statLabel: { fontFamily: FONTS.regular, fontSize: 12, color: COLORS.muted, marginTop: 2 },
-  benchBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 10,
-    borderRadius: 10,
-  },
-  benchText: { flex: 1, fontFamily: FONTS.semibold, fontSize: 12.5, lineHeight: 17 },
-  barRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  barCountry: { width: 42, fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.ink },
-  barTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: COLORS.inkSoft, overflow: 'hidden' },
-  barFill: { height: '100%', backgroundColor: COLORS.ink, borderRadius: 4 },
-  barPct: { width: 34, textAlign: 'right', fontFamily: FONTS.semibold, fontSize: 12, color: COLORS.muted },
-  topPostRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderColor: COLORS.line,
-  },
-  topPostTitle: { fontFamily: FONTS.semibold, fontSize: 14, color: COLORS.ink },
-  money: { fontFamily: FONTS.bold, fontSize: 15.5, color: COLORS.ink, fontVariant: ['tabular-nums'] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  gridItem: {
-    width: '31.5%',
-    aspectRatio: 0.85,
-    borderRadius: 12,
-    overflow: 'hidden',
-    backgroundColor: COLORS.inkSoft,
-  },
-  gridImg: { width: '100%', height: '100%' },
-  videoTag: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    backgroundColor: 'rgba(21,19,43,0.65)',
-    borderRadius: 8,
-    padding: 4,
-  },
-  stickyBar: {
-    padding: 16,
-    paddingBottom: 24,
-    backgroundColor: COLORS.white,
-    borderTopWidth: 1,
-    borderColor: COLORS.line,
-  },
-  input: {
-    height: 48,
-    borderRadius: RADIUS.input,
-    borderWidth: 1,
-    borderColor: COLORS.line,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
-    fontFamily: FONTS.medium,
-    fontSize: 15,
+  priceBold: {
+    fontFamily: FONTS.semibold,
+    fontSize: 14,
     color: COLORS.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  factRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginTop: 14,
+  },
+  reviewCard: {
+    padding: 16,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
+  },
+  creatorBioCard: {
+    padding: 18,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
   },
 });

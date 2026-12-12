@@ -1,5 +1,5 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { SearchFilters } from '@/types/models';
+import { CreatorType, SearchFilters } from '@/types/models';
 import { generateTemplateBrief, parseNaturalLanguageSearch } from './matching';
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
@@ -19,21 +19,15 @@ export function getSupabaseClient(): SupabaseClient | null {
   return _supabase;
 }
 
-/**
- * Calls Supabase Edge Function `stripe-escrow` to create a manual-capture PaymentIntent.
- * Falls back silently to a deterministic mock PaymentIntent in demo mode or on web.
- */
-export async function createEscrowPaymentIntent(params: {
-  dealId: string;
-  amountAed: number;
-  brandId: string;
-  creatorId: string;
-}): Promise<{ paymentIntentId: string; mode: 'stripe_test' | 'demo_mock' }> {
+export async function createEscrowPaymentIntent(
+  dealId: string,
+  amountAed: number
+): Promise<{ paymentIntentId: string; mode: 'stripe_test' | 'demo_mock' }> {
   const client = getSupabaseClient();
   if (client && isStripeConfigured) {
     try {
       const { data, error } = await client.functions.invoke('stripe-escrow', {
-        body: { action: 'create_hold', ...params },
+        body: { action: 'create_hold', dealId, amountAed },
       });
       if (!error && data?.paymentIntentId) {
         return { paymentIntentId: data.paymentIntentId, mode: 'stripe_test' };
@@ -43,15 +37,14 @@ export async function createEscrowPaymentIntent(params: {
     }
   }
   return {
-    paymentIntentId: `pi_test_demo_${params.dealId}_${Date.now().toString().slice(-6)}`,
+    paymentIntentId: `pi_test_demo_${dealId}_${Date.now().toString().slice(-6)}`,
     mode: 'demo_mock',
   };
 }
 
-/**
- * Captures the held PaymentIntent on brand approval.
- */
-export async function captureEscrowPaymentIntent(paymentIntentId: string): Promise<{ captured: boolean }> {
+export async function captureEscrowPaymentIntent(
+  paymentIntentId: string
+): Promise<{ captured: boolean }> {
   const client = getSupabaseClient();
   if (client && isStripeConfigured && !paymentIntentId.startsWith('pi_test_demo_')) {
     try {
@@ -66,10 +59,6 @@ export async function captureEscrowPaymentIntent(paymentIntentId: string): Promi
   return { captured: true };
 }
 
-/**
- * Natural-language search parser via Supabase AI Edge Function proxy,
- * falling back silently to the deterministic rule-based parser.
- */
 export async function aiParseSearch(query: string): Promise<SearchFilters> {
   const client = getSupabaseClient();
   if (client) {
@@ -87,17 +76,14 @@ export async function aiParseSearch(query: string): Promise<SearchFilters> {
   return parseNaturalLanguageSearch(query);
 }
 
-/**
- * Brief writer via Supabase AI Edge Function proxy,
- * falling back silently to the deterministic template writer.
- */
 export async function aiWriteBrief(params: {
   title: string;
-  niche: string;
+  creatorType: CreatorType;
+  style: string;
   deliverables: string;
   location: string;
-  language: string;
-  brandName: string;
+  shootDate: string;
+  usage: 'organic' | 'paid_ads';
 }): Promise<string> {
   const client = getSupabaseClient();
   if (client) {

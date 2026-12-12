@@ -1,14 +1,16 @@
-import { Brand, Creator, Deal, UsageRights } from '@/types/models';
+import { Brand, Creator, Deal, Influencer, UsageRights } from '@/types/models';
 import { formatAED } from '@/theme/tokens';
 
 export const AUTO_RELEASE_DAYS = 3;
 
-export const USAGE_RIGHTS_LABELS: Record<UsageRights, string> = {
-  organic_only: 'Organic posting only (creator channel)',
-  paid_ads_30d: 'Organic + 30-day paid whitelisting rights',
-  paid_ads_90d: 'Organic + 90-day paid ad usage rights',
-  perpetual: 'Perpetual commercial & paid media rights',
-};
+export function usageRightsLabel(rights: UsageRights): string {
+  switch (rights) {
+    case 'organic':
+      return 'Organic posting only';
+    case 'paid_ads':
+      return 'Paid ads usage rights';
+  }
+}
 
 export interface ContractSummary {
   parties: string;
@@ -21,31 +23,40 @@ export interface ContractSummary {
   escrowTerms: string;
 }
 
-export function generateContractSummary(deal: Deal, brand?: Brand, creator?: Creator): ContractSummary {
-  const brandName = brand?.company_name ?? 'Brand';
+export function buildContractSummary(
+  deal: Deal,
+  hirer: Influencer | Brand | undefined,
+  creator: Creator | undefined
+): ContractSummary {
+  const isInfluencer = hirer && 'handle' in hirer;
+  const hirerName = isInfluencer
+    ? `${hirer.name} (${hirer.handle})`
+    : hirer
+    ? (hirer as Brand).company_name
+    : 'Hirer';
   const creatorName = creator ? `${creator.name} (${creator.handle})` : 'Creator';
-  const isUAE = creator?.location.country === 'AE';
 
-  let permitClause: string;
-  if (creator?.permit_number) {
-    permitClause = `UAE Advertiser Permit #${creator.permit_number} (${
-      creator.permit_verified ? 'Verified on Collabo' : 'Pending verification'
-    }) recorded for promotional compliance.`;
-  } else if (isUAE) {
-    permitClause =
-      'No UAE Advertiser Permit on file. Creator acknowledges responsibility for holding a valid UAE Advertiser Permit for promotional posts made from the UAE (required since 1 Feb 2026).';
-  } else {
-    permitClause = `Creator operates outside the UAE (${creator?.location.city ?? 'GCC'}); local advertising disclosure rules apply.`;
+  let permitClause = 'N/A — production service by creator; publisher holds any required broadcast permits.';
+  if (isInfluencer && hirer.location.country === 'AE') {
+    permitClause = hirer.permit_number
+      ? `UAE Advertiser Permit (Publisher / Influencer): ${hirer.permit_number} (${
+          hirer.permit_verified ? 'Verified on Collabo' : 'Pending verification'
+        }). Creators do not require a permit.`
+      : 'No UAE Advertiser Permit recorded for the influencer. Posting promotional content from the UAE requires an Advertiser Permit (since 1 Feb 2026).';
   }
 
   return {
-    parties: `${brandName} (Brand) & ${creatorName} (Creator)`,
+    parties: `${hirerName} (Hirer) & ${creatorName} (Creator)`,
     deliverables: deal.deliverables,
-    price: `${formatAED(deal.amount_aed)} (0% hidden creator fee in demo)`,
+    price: formatAED(deal.amount_aed),
     deadline: deal.deadline,
-    usageRights: USAGE_RIGHTS_LABELS[deal.usage_rights],
-    revisionPolicy: '1 round of reasonable creative revisions included before final approval.',
+    usageRights: usageRightsLabel(deal.usage_rights),
+    revisionPolicy: '1 round of revisions included within 48 hours of delivery.',
     permitClause,
-    escrowTerms: `Full amount (${formatAED(deal.amount_aed)}) is held in Collabo Escrow before work begins and released to Creator upon Brand approval, or automatically ${AUTO_RELEASE_DAYS} days after delivery if no revision is requested.`,
+    escrowTerms: `Funds (${formatAED(
+      deal.amount_aed
+    )}) are held in Collabo Escrow before shoot/production begins and released upon approval, or automatically ${AUTO_RELEASE_DAYS} days after delivery if no revision is requested. Verified work credit ("Shot for ${
+      isInfluencer ? hirer.handle : hirerName
+    }") is unlocked on payout.`,
   };
 }
