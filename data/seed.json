@@ -1,0 +1,1718 @@
+{
+  "_note": "All creators and brands are fictional. Stats are indicative, modelled on 2026 public benchmarks.",
+  "benchmarks": {
+    "instagram": {
+      "nano": {
+        "followers": [
+          1000,
+          10000
+        ],
+        "typical": [
+          2.0,
+          6.0
+        ],
+        "median": 3.8,
+        "verify": [
+          0.8,
+          12.0
+        ]
+      },
+      "micro": {
+        "followers": [
+          10000,
+          50000
+        ],
+        "typical": [
+          1.5,
+          4.0
+        ],
+        "median": 2.4,
+        "verify": [
+          0.5,
+          9.0
+        ]
+      },
+      "mid": {
+        "followers": [
+          50000,
+          250000
+        ],
+        "typical": [
+          1.0,
+          3.0
+        ],
+        "median": 1.6,
+        "verify": [
+          0.3,
+          7.0
+        ]
+      }
+    },
+    "tiktok": {
+      "nano": {
+        "followers": [
+          1000,
+          10000
+        ],
+        "typical": [
+          4.0,
+          9.0
+        ],
+        "median": 6.0,
+        "verify": [
+          1.5,
+          18.0
+        ]
+      },
+      "micro": {
+        "followers": [
+          10000,
+          50000
+        ],
+        "typical": [
+          3.0,
+          7.0
+        ],
+        "median": 4.5,
+        "verify": [
+          1.0,
+          15.0
+        ]
+      },
+      "mid": {
+        "followers": [
+          50000,
+          250000
+        ],
+        "typical": [
+          2.0,
+          6.0
+        ],
+        "median": 3.5,
+        "verify": [
+          0.8,
+          12.0
+        ]
+      }
+    },
+    "youtube": {
+      "nano": {
+        "followers": [
+          1000,
+          10000
+        ],
+        "typical": [
+          2.0,
+          6.0
+        ],
+        "median": 3.5,
+        "verify": [
+          0.5,
+          12.0
+        ]
+      },
+      "micro": {
+        "followers": [
+          10000,
+          50000
+        ],
+        "typical": [
+          1.0,
+          4.0
+        ],
+        "median": 2.0,
+        "verify": [
+          0.3,
+          9.0
+        ]
+      },
+      "mid": {
+        "followers": [
+          50000,
+          250000
+        ],
+        "typical": [
+          0.8,
+          3.0
+        ],
+        "median": 1.5,
+        "verify": [
+          0.2,
+          7.0
+        ]
+      }
+    }
+  },
+  "pricing": {
+    "base_aed": {
+      "instagram": {
+        "nano": 400,
+        "micro": 1500,
+        "mid": 4000
+      },
+      "tiktok": {
+        "nano": 450,
+        "micro": 1700,
+        "mid": 4500
+      },
+      "youtube": {
+        "nano": 600,
+        "micro": 2500,
+        "mid": 7000
+      }
+    },
+    "deliverable_mult": {
+      "story": 0.4,
+      "post": 1.0,
+      "reel": 1.2,
+      "tiktok": 1.0,
+      "short": 1.0,
+      "video": 1.0,
+      "ugc_video": 0.8,
+      "photo_set": 0.9
+    },
+    "niche_mult": {
+      "Food & Dining": 1.0,
+      "Fashion": 1.1,
+      "Beauty": 1.1,
+      "Fitness & Wellness": 1.0,
+      "Travel & Hospitality": 1.1,
+      "Tech & Gaming": 1.05,
+      "Real Estate": 1.3,
+      "Automotive": 1.3,
+      "Lifestyle & Family": 1.0,
+      "Luxury": 1.35
+    },
+    "usage_mult": {
+      "organic_only": 1.0,
+      "paid_ads_30d": 1.3,
+      "paid_ads_90d": 1.5,
+      "perpetual": 2.0
+    },
+    "engagement_mult_clamp": [
+      0.7,
+      1.4
+    ],
+    "range_spread": 0.2
+  },
+  "creators": [
+    {
+      "id": "c01",
+      "name": "Layla Haddad",
+      "handle": "@layla.eats.dxb",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=layla.eats.dxb",
+      "platform": "instagram",
+      "niches": [
+        "Food & Dining"
+      ],
+      "tier": "micro",
+      "followers": 38200,
+      "engagement_rate": 3.1,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100237",
+      "permit_verified": true,
+      "starting_price_aed": 1850,
+      "suggested_range_aed": [
+        1850,
+        2800
+      ],
+      "top_posts": [
+        {
+          "title": "Hidden karak spots in Satwa",
+          "type": "reel",
+          "engagement_rate": 5.0
+        },
+        {
+          "title": "Brunch ranking: JBR vs DIFC",
+          "type": "reel",
+          "engagement_rate": 4.0
+        },
+        {
+          "title": "Ramadan iftar tasting tour",
+          "type": "reel",
+          "engagement_rate": 3.4
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 1850,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 4800,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c02",
+      "name": "Omar Siddiqui",
+      "handle": "@omarcooks",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=omarcooks",
+      "platform": "tiktok",
+      "niches": [
+        "Food & Dining"
+      ],
+      "tier": "nano",
+      "followers": 7400,
+      "engagement_rate": 7.8,
+      "benchmark_band": [
+        4.0,
+        9.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Sharjah",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "ar",
+        "ur"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100274",
+      "permit_verified": true,
+      "starting_price_aed": 450,
+      "suggested_range_aed": [
+        450,
+        700
+      ],
+      "top_posts": [
+        {
+          "title": "60-second machboos",
+          "type": "tiktok",
+          "engagement_rate": 12.5
+        },
+        {
+          "title": "AED 20 lunch challenge",
+          "type": "tiktok",
+          "engagement_rate": 10.1
+        },
+        {
+          "title": "Street food in Al Qasba",
+          "type": "tiktok",
+          "engagement_rate": 8.6
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 450,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 1150,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c03",
+      "name": "Noor Al Mansoori",
+      "handle": "@noor.style",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=noor.style",
+      "platform": "instagram",
+      "niches": [
+        "Fashion",
+        "Luxury"
+      ],
+      "tier": "mid",
+      "followers": 92500,
+      "engagement_rate": 1.9,
+      "benchmark_band": [
+        1.0,
+        3.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Abu Dhabi",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100311",
+      "permit_verified": true,
+      "starting_price_aed": 5000,
+      "suggested_range_aed": [
+        5000,
+        7500
+      ],
+      "top_posts": [
+        {
+          "title": "Modest Eid lookbook",
+          "type": "reel",
+          "engagement_rate": 3.0
+        },
+        {
+          "title": "Abaya styling 5 ways",
+          "type": "reel",
+          "engagement_rate": 2.5
+        },
+        {
+          "title": "Behind the scenes: Fashion Week",
+          "type": "reel",
+          "engagement_rate": 2.1
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 5000,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 13000,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c04",
+      "name": "Priya Menon",
+      "handle": "@priyaglows",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=priyaglows",
+      "platform": "instagram",
+      "niches": [
+        "Beauty"
+      ],
+      "tier": "micro",
+      "followers": 24800,
+      "engagement_rate": 2.8,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "ml"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100348",
+      "permit_verified": false,
+      "starting_price_aed": 1850,
+      "suggested_range_aed": [
+        1850,
+        2750
+      ],
+      "top_posts": [
+        {
+          "title": "Summer-proof makeup in 45°C",
+          "type": "reel",
+          "engagement_rate": 4.5
+        },
+        {
+          "title": "Drugstore vs luxury dupes",
+          "type": "reel",
+          "engagement_rate": 3.6
+        },
+        {
+          "title": "Skincare for hard water",
+          "type": "reel",
+          "engagement_rate": 3.1
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 1850,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 4800,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c05",
+      "name": "Karim Fawzi",
+      "handle": "@karimlifts",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=karimlifts",
+      "platform": "tiktok",
+      "niches": [
+        "Fitness & Wellness"
+      ],
+      "tier": "micro",
+      "followers": 41000,
+      "engagement_rate": 5.2,
+      "benchmark_band": [
+        3.0,
+        7.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100385",
+      "permit_verified": true,
+      "starting_price_aed": 1550,
+      "suggested_range_aed": [
+        1550,
+        2350
+      ],
+      "top_posts": [
+        {
+          "title": "Kite Beach sunrise workout",
+          "type": "tiktok",
+          "engagement_rate": 8.3
+        },
+        {
+          "title": "Gym myths busted",
+          "type": "tiktok",
+          "engagement_rate": 6.8
+        },
+        {
+          "title": "Meal prep under AED 100",
+          "type": "tiktok",
+          "engagement_rate": 5.7
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 1550,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 4050,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c06",
+      "name": "Sara Johansson",
+      "handle": "@sara.wanders.uae",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=sara.wanders.uae",
+      "platform": "instagram",
+      "niches": [
+        "Travel & Hospitality"
+      ],
+      "tier": "mid",
+      "followers": 67300,
+      "engagement_rate": 1.7,
+      "benchmark_band": [
+        1.0,
+        3.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100422",
+      "permit_verified": true,
+      "starting_price_aed": 4500,
+      "suggested_range_aed": [
+        4500,
+        6750
+      ],
+      "top_posts": [
+        {
+          "title": "Staycation guide: Hatta",
+          "type": "reel",
+          "engagement_rate": 2.7
+        },
+        {
+          "title": "Desert glamping review",
+          "type": "reel",
+          "engagement_rate": 2.2
+        },
+        {
+          "title": "Musandam day trip",
+          "type": "reel",
+          "engagement_rate": 1.9
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 4500,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 11700,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c07",
+      "name": "Ahmed Rashid",
+      "handle": "@techwithahmed",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=techwithahmed",
+      "platform": "youtube",
+      "niches": [
+        "Tech & Gaming"
+      ],
+      "tier": "mid",
+      "followers": 58000,
+      "engagement_rate": 2.2,
+      "benchmark_band": [
+        0.8,
+        3.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Abu Dhabi",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100459",
+      "permit_verified": true,
+      "starting_price_aed": 8250,
+      "suggested_range_aed": [
+        8250,
+        12350
+      ],
+      "top_posts": [
+        {
+          "title": "iPhone vs Galaxy in UAE heat",
+          "type": "video",
+          "engagement_rate": 3.5
+        },
+        {
+          "title": "Best budget laptop 2026",
+          "type": "video",
+          "engagement_rate": 2.9
+        },
+        {
+          "title": "Gaming setup tour",
+          "type": "video",
+          "engagement_rate": 2.4
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × video",
+          "price_aed": 8250,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × video + stories",
+          "price_aed": 21450,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c08",
+      "name": "Hessa Al Ketbi",
+      "handle": "@hessa.homes",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=hessa.homes",
+      "platform": "instagram",
+      "niches": [
+        "Real Estate"
+      ],
+      "tier": "micro",
+      "followers": 15600,
+      "engagement_rate": 2.6,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100496",
+      "permit_verified": false,
+      "starting_price_aed": 2050,
+      "suggested_range_aed": [
+        2050,
+        3050
+      ],
+      "top_posts": [
+        {
+          "title": "Off-plan explained in 60s",
+          "type": "reel",
+          "engagement_rate": 4.2
+        },
+        {
+          "title": "Dubai Hills villa tour",
+          "type": "reel",
+          "engagement_rate": 3.4
+        },
+        {
+          "title": "Renting vs buying in 2026",
+          "type": "reel",
+          "engagement_rate": 2.9
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 2050,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 5350,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c09",
+      "name": "Faisal Qureshi",
+      "handle": "@fq.drives",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=fq.drives",
+      "platform": "youtube",
+      "niches": [
+        "Automotive"
+      ],
+      "tier": "mid",
+      "followers": 112000,
+      "engagement_rate": 1.4,
+      "benchmark_band": [
+        0.8,
+        3.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "ar"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100533",
+      "permit_verified": true,
+      "starting_price_aed": 6800,
+      "suggested_range_aed": [
+        6800,
+        10200
+      ],
+      "top_posts": [
+        {
+          "title": "Supercar Sunday at Jumeirah",
+          "type": "video",
+          "engagement_rate": 2.2
+        },
+        {
+          "title": "Used-car buying checklist",
+          "type": "video",
+          "engagement_rate": 1.8
+        },
+        {
+          "title": "EV road trip to Fujairah",
+          "type": "video",
+          "engagement_rate": 1.5
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × video",
+          "price_aed": 6800,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × video + stories",
+          "price_aed": 17700,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "name": "Mariam Saleh",
+      "handle": "@mariam.mama",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=mariam.mama",
+      "platform": "instagram",
+      "niches": [
+        "Lifestyle & Family"
+      ],
+      "tier": "nano",
+      "followers": 8900,
+      "engagement_rate": 4.6,
+      "benchmark_band": [
+        2.0,
+        6.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Ajman",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": null,
+      "permit_verified": false,
+      "starting_price_aed": 450,
+      "suggested_range_aed": [
+        450,
+        700
+      ],
+      "top_posts": [
+        {
+          "title": "Weekend with toddlers in Ajman",
+          "type": "reel",
+          "engagement_rate": 7.4
+        },
+        {
+          "title": "School-run routine",
+          "type": "reel",
+          "engagement_rate": 6.0
+        },
+        {
+          "title": "Kid-friendly cafés",
+          "type": "reel",
+          "engagement_rate": 5.1
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 450,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 1150,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "Daniel Okafor",
+      "handle": "@dan.ugc",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=dan.ugc",
+      "platform": "tiktok",
+      "niches": [
+        "Beauty",
+        "Lifestyle & Family"
+      ],
+      "tier": "nano",
+      "followers": 5600,
+      "engagement_rate": 6.4,
+      "benchmark_band": [
+        4.0,
+        9.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100607",
+      "permit_verified": true,
+      "starting_price_aed": 400,
+      "suggested_range_aed": [
+        400,
+        650
+      ],
+      "top_posts": [
+        {
+          "title": "UGC unboxing: serum",
+          "type": "tiktok",
+          "engagement_rate": 10.2
+        },
+        {
+          "title": "Get ready with me",
+          "type": "tiktok",
+          "engagement_rate": 8.3
+        },
+        {
+          "title": "Honest product test",
+          "type": "tiktok",
+          "engagement_rate": 7.0
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 400,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 1050,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c12",
+      "name": "Reem Abdullah",
+      "handle": "@reem.riyadh.bites",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=reem.riyadh.bites",
+      "platform": "instagram",
+      "niches": [
+        "Food & Dining"
+      ],
+      "tier": "micro",
+      "followers": 44100,
+      "engagement_rate": 2.9,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Riyadh",
+        "country": "SA"
+      },
+      "languages": [
+        "ar"
+      ],
+      "audience_locations": {
+        "SA": 71,
+        "AE": 11,
+        "KW": 6,
+        "Other": 12
+      },
+      "permit_number": null,
+      "permit_verified": false,
+      "starting_price_aed": 1750,
+      "suggested_range_aed": [
+        1750,
+        2600
+      ],
+      "top_posts": [
+        {
+          "title": "Boulevard food trucks",
+          "type": "reel",
+          "engagement_rate": 4.6
+        },
+        {
+          "title": "Saudi coffee guide",
+          "type": "reel",
+          "engagement_rate": 3.8
+        },
+        {
+          "title": "New openings this week",
+          "type": "reel",
+          "engagement_rate": 3.2
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 1750,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 4550,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "Yousef Darwish",
+      "handle": "@yousef.fit",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=yousef.fit",
+      "platform": "instagram",
+      "niches": [
+        "Fitness & Wellness"
+      ],
+      "tier": "micro",
+      "followers": 13200,
+      "engagement_rate": 0.3,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": false,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100681",
+      "permit_verified": true,
+      "starting_price_aed": 1000,
+      "suggested_range_aed": [
+        1000,
+        1500
+      ],
+      "top_posts": [
+        {
+          "title": "Transformation story",
+          "type": "reel",
+          "engagement_rate": 0.5
+        },
+        {
+          "title": "Home workout",
+          "type": "reel",
+          "engagement_rate": 0.4
+        },
+        {
+          "title": "Protein review",
+          "type": "reel",
+          "engagement_rate": 0.3
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 1000,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 2600,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c14",
+      "name": "Aisha Kapoor",
+      "handle": "@aisha.luxe",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=aisha.luxe",
+      "platform": "instagram",
+      "niches": [
+        "Luxury",
+        "Fashion"
+      ],
+      "tier": "mid",
+      "followers": 158000,
+      "engagement_rate": 1.2,
+      "benchmark_band": [
+        1.0,
+        3.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "hi"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100718",
+      "permit_verified": true,
+      "starting_price_aed": 3900,
+      "suggested_range_aed": [
+        3900,
+        5850
+      ],
+      "top_posts": [
+        {
+          "title": "Watch collection tour",
+          "type": "reel",
+          "engagement_rate": 1.9
+        },
+        {
+          "title": "Burj Al Arab suite review",
+          "type": "reel",
+          "engagement_rate": 1.6
+        },
+        {
+          "title": "Designer haul",
+          "type": "reel",
+          "engagement_rate": 1.3
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 3900,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 10150,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c15",
+      "name": "Tariq Nasser",
+      "handle": "@tariq.trips",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=tariq.trips",
+      "platform": "tiktok",
+      "niches": [
+        "Travel & Hospitality"
+      ],
+      "tier": "micro",
+      "followers": 23500,
+      "engagement_rate": 4.1,
+      "benchmark_band": [
+        3.0,
+        7.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Abu Dhabi",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100755",
+      "permit_verified": true,
+      "starting_price_aed": 1350,
+      "suggested_range_aed": [
+        1350,
+        2050
+      ],
+      "top_posts": [
+        {
+          "title": "Saadiyat in 24 hours",
+          "type": "tiktok",
+          "engagement_rate": 6.6
+        },
+        {
+          "title": "Cheapest flights hack",
+          "type": "tiktok",
+          "engagement_rate": 5.3
+        },
+        {
+          "title": "Hidden wadis",
+          "type": "tiktok",
+          "engagement_rate": 4.5
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 1350,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 3500,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c16",
+      "name": "Lina Barakat",
+      "handle": "@lina.makeup.ae",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=lina.makeup.ae",
+      "platform": "tiktok",
+      "niches": [
+        "Beauty",
+        "Fashion"
+      ],
+      "tier": "mid",
+      "followers": 76000,
+      "engagement_rate": 3.3,
+      "benchmark_band": [
+        2.0,
+        6.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Sharjah",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100792",
+      "permit_verified": false,
+      "starting_price_aed": 3750,
+      "suggested_range_aed": [
+        3750,
+        5600
+      ],
+      "top_posts": [
+        {
+          "title": "Bridal makeup timelapse",
+          "type": "tiktok",
+          "engagement_rate": 5.3
+        },
+        {
+          "title": "Arabic eyeliner tutorial",
+          "type": "tiktok",
+          "engagement_rate": 4.3
+        },
+        {
+          "title": "Foundation shade match",
+          "type": "tiktok",
+          "engagement_rate": 3.6
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 3750,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 9750,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c17",
+      "name": "Chris Mendes",
+      "handle": "@chris.games",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=chris.games",
+      "platform": "youtube",
+      "niches": [
+        "Tech & Gaming"
+      ],
+      "tier": "nano",
+      "followers": 9300,
+      "engagement_rate": 4.0,
+      "benchmark_band": [
+        2.0,
+        6.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "pt"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": null,
+      "permit_verified": false,
+      "starting_price_aed": 600,
+      "suggested_range_aed": [
+        600,
+        850
+      ],
+      "top_posts": [
+        {
+          "title": "Mobile gaming tier list",
+          "type": "video",
+          "engagement_rate": 6.4
+        },
+        {
+          "title": "Controller review",
+          "type": "video",
+          "engagement_rate": 5.2
+        },
+        {
+          "title": "Esports in the Gulf",
+          "type": "video",
+          "engagement_rate": 4.4
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × video",
+          "price_aed": 600,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × video + stories",
+          "price_aed": 1550,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c18",
+      "name": "Fatima Zahra",
+      "handle": "@fatima.cafes",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=fatima.cafes",
+      "platform": "tiktok",
+      "niches": [
+        "Food & Dining"
+      ],
+      "tier": "micro",
+      "followers": 18700,
+      "engagement_rate": 5.6,
+      "benchmark_band": [
+        3.0,
+        7.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "ar",
+        "fr",
+        "en"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100866",
+      "permit_verified": true,
+      "starting_price_aed": 1700,
+      "suggested_range_aed": [
+        1700,
+        2550
+      ],
+      "top_posts": [
+        {
+          "title": "Specialty coffee crawl Al Quoz",
+          "type": "tiktok",
+          "engagement_rate": 9.0
+        },
+        {
+          "title": "Rating viral desserts",
+          "type": "tiktok",
+          "engagement_rate": 7.3
+        },
+        {
+          "title": "Café opening vlog",
+          "type": "tiktok",
+          "engagement_rate": 6.2
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × tiktok",
+          "price_aed": 1700,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × tiktok + stories",
+          "price_aed": 4400,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c19",
+      "name": "Jamal Hussein",
+      "handle": "@jamal.motors",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=jamal.motors",
+      "platform": "instagram",
+      "niches": [
+        "Automotive"
+      ],
+      "tier": "micro",
+      "followers": 31000,
+      "engagement_rate": 14.5,
+      "benchmark_band": [
+        1.5,
+        4.0
+      ],
+      "verified_stats": false,
+      "location": {
+        "city": "Abu Dhabi",
+        "country": "AE"
+      },
+      "languages": [
+        "ar"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100903",
+      "permit_verified": true,
+      "starting_price_aed": 2600,
+      "suggested_range_aed": [
+        2600,
+        3950
+      ],
+      "top_posts": [
+        {
+          "title": "Drift session",
+          "type": "reel",
+          "engagement_rate": 23.2
+        },
+        {
+          "title": "Car mod reveal",
+          "type": "reel",
+          "engagement_rate": 18.9
+        },
+        {
+          "title": "Classic car meet",
+          "type": "reel",
+          "engagement_rate": 16.0
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 2600,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 6750,
+          "turnaround_days": 10
+        }
+      ]
+    },
+    {
+      "id": "c20",
+      "name": "Hana Yamamoto",
+      "handle": "@hana.snaps.dxb",
+      "avatar": "https://api.dicebear.com/9.x/notionists/svg?seed=hana.snaps.dxb",
+      "platform": "instagram",
+      "niches": [
+        "Lifestyle & Family",
+        "Travel & Hospitality"
+      ],
+      "tier": "nano",
+      "followers": 6200,
+      "engagement_rate": 3.9,
+      "benchmark_band": [
+        2.0,
+        6.0
+      ],
+      "verified_stats": true,
+      "location": {
+        "city": "Dubai",
+        "country": "AE"
+      },
+      "languages": [
+        "en",
+        "ja"
+      ],
+      "audience_locations": {
+        "AE": 58,
+        "SA": 14,
+        "IN": 9,
+        "Other": 19
+      },
+      "permit_number": "AP-2026-100940",
+      "permit_verified": false,
+      "starting_price_aed": 400,
+      "suggested_range_aed": [
+        400,
+        600
+      ],
+      "top_posts": [
+        {
+          "title": "Golden hour at Al Seef",
+          "type": "reel",
+          "engagement_rate": 6.2
+        },
+        {
+          "title": "Photo walk: Alserkal",
+          "type": "reel",
+          "engagement_rate": 5.1
+        },
+        {
+          "title": "Minimal flat tour",
+          "type": "reel",
+          "engagement_rate": 4.3
+        }
+      ],
+      "packages": [
+        {
+          "title": "1 × reel",
+          "price_aed": 400,
+          "turnaround_days": 5
+        },
+        {
+          "title": "3 × reel + stories",
+          "price_aed": 1050,
+          "turnaround_days": 10
+        }
+      ]
+    }
+  ],
+  "brands": [
+    {
+      "id": "b1",
+      "company_name": "Qahwa & Co.",
+      "industry": "Food & Dining",
+      "city": "Dubai",
+      "website": "qahwa.example"
+    },
+    {
+      "id": "b2",
+      "company_name": "Sahara Skin",
+      "industry": "Beauty",
+      "city": "Dubai",
+      "website": "saharaskin.example"
+    },
+    {
+      "id": "b3",
+      "company_name": "Marina Motors",
+      "industry": "Automotive",
+      "city": "Abu Dhabi",
+      "website": "marinamotors.example"
+    },
+    {
+      "id": "b4",
+      "company_name": "PulseFit Studios",
+      "industry": "Fitness & Wellness",
+      "city": "Dubai",
+      "website": "pulsefit.example"
+    },
+    {
+      "id": "b5",
+      "company_name": "Dune Stays",
+      "industry": "Travel & Hospitality",
+      "city": "Ras Al Khaimah",
+      "website": "dunestays.example"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "j1",
+      "brand_id": "b1",
+      "title": "3 TikToks for our café launch in Dubai",
+      "niche": "Food & Dining",
+      "deliverables": "3 × TikTok, 1 × story set",
+      "budget_min": 3000,
+      "budget_max": 6000,
+      "deadline_days": 14,
+      "location": "Dubai",
+      "language": "ar/en"
+    },
+    {
+      "id": "j2",
+      "brand_id": "b2",
+      "title": "UGC videos for summer SPF launch",
+      "niche": "Beauty",
+      "deliverables": "4 × UGC video (no posting)",
+      "budget_min": 1500,
+      "budget_max": 3500,
+      "deadline_days": 10,
+      "location": "Remote (UAE)",
+      "language": "en"
+    },
+    {
+      "id": "j3",
+      "brand_id": "b3",
+      "title": "EV test-drive review",
+      "niche": "Automotive",
+      "deliverables": "1 × YouTube video, 2 × reels",
+      "budget_min": 8000,
+      "budget_max": 15000,
+      "deadline_days": 21,
+      "location": "Abu Dhabi",
+      "language": "en/ar"
+    },
+    {
+      "id": "j4",
+      "brand_id": "b4",
+      "title": "30-day challenge ambassadors",
+      "niche": "Fitness & Wellness",
+      "deliverables": "4 × reels over 4 weeks",
+      "budget_min": 4000,
+      "budget_max": 8000,
+      "deadline_days": 30,
+      "location": "Dubai",
+      "language": "ar/en"
+    },
+    {
+      "id": "j5",
+      "brand_id": "b5",
+      "title": "Desert glamping weekend stay",
+      "niche": "Travel & Hospitality",
+      "deliverables": "1 × reel, 5 × stories, photo set",
+      "budget_min": 2500,
+      "budget_max": 5000,
+      "deadline_days": 20,
+      "location": "Ras Al Khaimah",
+      "language": "en"
+    },
+    {
+      "id": "j6",
+      "brand_id": "b1",
+      "title": "Ramadan menu photo set",
+      "niche": "Food & Dining",
+      "deliverables": "15 edited photos",
+      "budget_min": 2000,
+      "budget_max": 4000,
+      "deadline_days": 12,
+      "location": "Dubai",
+      "language": "any"
+    },
+    {
+      "id": "j7",
+      "brand_id": "b2",
+      "title": "Arabic-speaking beauty creator for tutorial",
+      "niche": "Beauty",
+      "deliverables": "1 × reel tutorial",
+      "budget_min": 2500,
+      "budget_max": 6000,
+      "deadline_days": 14,
+      "location": "UAE",
+      "language": "ar"
+    },
+    {
+      "id": "j8",
+      "brand_id": "b4",
+      "title": "Gym opening event coverage",
+      "niche": "Fitness & Wellness",
+      "deliverables": "Event attendance, 2 × TikTok",
+      "budget_min": 1500,
+      "budget_max": 3000,
+      "deadline_days": 7,
+      "location": "Dubai",
+      "language": "en"
+    }
+  ],
+  "deals": [
+    {
+      "id": "d1",
+      "brand_id": "b4",
+      "creator_id": "c02",
+      "job_id": "j8",
+      "amount_aed": 1800,
+      "status": "in_progress",
+      "escrow": "held"
+    },
+    {
+      "id": "d2",
+      "brand_id": "b2",
+      "creator_id": "c04",
+      "job_id": "j7",
+      "amount_aed": 3200,
+      "status": "delivered",
+      "escrow": "held"
+    }
+  ]
+}
