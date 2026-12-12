@@ -12,6 +12,11 @@ export const COLORS = {
   surfaceSoft: '#F7F7F7',
   surfaceStrong: '#F2F2F2',
 
+  // Muted bento tints (soft editorial accents)
+  bentoSand: '#F6F1EA',
+  bentoMist: '#EEF2F6',
+  bentoBlush: '#FBEDEA',
+
   // Borders & hairlines
   hairline: '#DDDDDD',
   hairlineSoft: '#EBEBEB',
@@ -93,10 +98,13 @@ export const ELEVATION: ViewStyle = Platform.select({
 export const SHADOW = ELEVATION;
 
 export const FONTS = {
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semibold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  displayMedium: 'BricolageGrotesque_500Medium',
+  displaySemibold: 'BricolageGrotesque_600SemiBold',
+  displayBold: 'BricolageGrotesque_700Bold',
+  regular: 'PlusJakartaSans_400Regular',
+  medium: 'PlusJakartaSans_500Medium',
+  semibold: 'PlusJakartaSans_600SemiBold',
+  bold: 'PlusJakartaSans_700Bold',
   arRegular: 'IBMPlexSansArabic_400Regular',
   arSemiBold: 'IBMPlexSansArabic_600SemiBold',
   arBold: 'IBMPlexSansArabic_700Bold',
@@ -116,38 +124,48 @@ export function fontFamily(
 
 export const TYPE: Record<string, TextStyle> = {
   statDisplay: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.displayBold,
     fontSize: 64,
     lineHeight: 70,
-    letterSpacing: -1,
+    letterSpacing: -1.6,
+    color: COLORS.ink,
+    fontVariant: ['tabular-nums'],
+  },
+  editorialHero: {
+    fontFamily: FONTS.displayBold,
+    fontSize: 34,
+    lineHeight: 40,
+    letterSpacing: -1.1,
     color: COLORS.ink,
     fontVariant: ['tabular-nums'],
   },
   displayXl: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.displayBold,
     fontSize: 28,
     lineHeight: 34,
-    letterSpacing: -0.4,
+    letterSpacing: -0.7,
     color: COLORS.ink,
   },
   displayLg: {
-    fontFamily: FONTS.medium,
-    fontSize: 22,
-    lineHeight: 28,
-    letterSpacing: -0.44,
+    fontFamily: FONTS.displaySemibold,
+    fontSize: 23,
+    lineHeight: 29,
+    letterSpacing: -0.5,
     color: COLORS.ink,
   },
   displayMd: {
-    fontFamily: FONTS.bold,
+    fontFamily: FONTS.displayBold,
     fontSize: 21,
     lineHeight: 26,
+    letterSpacing: -0.4,
     color: COLORS.ink,
     fontVariant: ['tabular-nums'],
   },
   displaySm: {
-    fontFamily: FONTS.semibold,
+    fontFamily: FONTS.displaySemibold,
     fontSize: 20,
     lineHeight: 25,
+    letterSpacing: -0.4,
     color: COLORS.ink,
   },
   titleMd: {

@@ -19,6 +19,7 @@ import {
 } from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { Button, SpringPressable } from '@/components/ui';
+import { Kre8Logo } from '@/components/Kre8Logo';
 import { ROLE_PHOTOS, WELCOME_HERO_PHOTO } from '@/lib/seedLoader';
 import { hapticSelection } from '@/lib/haptics';
 
@@ -49,9 +50,7 @@ export default function WelcomeScreen() {
           />
           <View style={styles.heroScrim} />
           <View style={[styles.heroTop, { paddingTop: Math.max(18, insets.top + 10) }]}>
-            <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>Kre8</Text>
-            </View>
+            <Kre8Logo size="sm" variant="pill" />
             <Pressable
               onPress={() => router.push('/auth')}
               style={styles.signInPill}
