@@ -179,7 +179,7 @@ export default function CreatorProfileScreen() {
             <View style={{ flexDirection: 'row', gap: 10 }}>
               <IconButtonCircle
                 overPhoto
-                onPress={() => showToast('Link copied', `kadr.app/${creator.handle}`, 'info')}
+                onPress={() => showToast('Link copied', `kre8.app/${creator.handle}`, 'info')}
                 accessibilityLabel="Share"
                 icon={<Share2 size={18} color={COLORS.ink} />}
               />
@@ -228,7 +228,7 @@ export default function CreatorProfileScreen() {
             <Text style={[TYPE.caption, { color: COLORS.muted, marginTop: 4 }]}>
               {creator.rating > 0
                 ? `★ rating · ${creator.reviews_count} verified reviews`
-                : 'Brand-new creator on Kadr'}
+                : 'Brand-new creator on Kre8'}
             </Text>
           </View>
 
@@ -350,7 +350,7 @@ export default function CreatorProfileScreen() {
             </View>
           ) : (
             <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
-              Be the first to book {creator.name} — every deal is protected by Kadr Escrow.
+              Be the first to book {creator.name} — every deal is protected by Kre8 Escrow.
             </Text>
           )}
         </View>

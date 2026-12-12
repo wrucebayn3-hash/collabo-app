@@ -5,7 +5,7 @@ import { I18nManager, Platform } from 'react-native';
 const resources = {
   en: {
     translation: {
-      appName: 'Kadr',
+      appName: 'Kre8',
       tagline: 'The marketplace where brands find verified creators, agree a deal, and pay safely, all in one place.',
       tabs: {
         home: 'Home',

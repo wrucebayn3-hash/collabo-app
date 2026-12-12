@@ -42,7 +42,7 @@ export default function DealsScreen() {
       <View style={styles.header}>
         <Text style={TYPE.displayXl}>Deals</Text>
         <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 4 }]}>
-          Every payment is protected by Kadr Escrow.
+          Every payment is protected by Kre8 Escrow.
         </Text>
       </View>
       <Hairline />

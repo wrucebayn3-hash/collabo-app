@@ -50,7 +50,7 @@ export default function WelcomeScreen() {
           <View style={styles.heroScrim} />
           <View style={[styles.heroTop, { paddingTop: Math.max(18, insets.top + 10) }]}>
             <View style={styles.brandMark}>
-              <Text style={styles.brandMarkText}>Kadr</Text>
+              <Text style={styles.brandMarkText}>Kre8</Text>
             </View>
             <Pressable
               onPress={() => router.push('/auth')}

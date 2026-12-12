@@ -929,7 +929,7 @@ export const useAppStore = create<AppState>()(
       },
     }),
     {
-      name: 'kadr-app-store-v3',
+      name: 'kre8-app-store-v4',
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (state) => ({
         isAuthenticated: state.isAuthenticated,
