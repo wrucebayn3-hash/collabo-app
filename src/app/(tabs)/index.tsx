@@ -24,6 +24,7 @@ import {
   Bookmark,
   Calendar,
   ChevronRight,
+  LogOut,
   MapPin,
   Plus,
   Repeat,
@@ -242,6 +243,7 @@ export default function HomeScreen() {
   const savedCreatorIds = useAppStore((s) => s.savedCreatorIds);
   const toggleSaveCreator = useAppStore((s) => s.toggleSaveCreator);
   const switchDemoRole = useAppStore((s) => s.switchDemoRole);
+  const signOut = useAppStore((s) => s.signOut);
   const showToast = useAppStore((s) => s.showToast);
   const activeCreatorId = useAppStore((s) => s.activeCreatorId);
   const activeInfluencerId = useAppStore((s) => s.activeInfluencerId);
@@ -381,6 +383,17 @@ export default function HomeScreen() {
           onPress={() => router.push('/admin')}
           accessibilityLabel="Settings"
           icon={<Settings size={17} color={COLORS.ink} />}
+        />
+        <IconButtonCircle
+          testID="home-logout-btn"
+          onPress={() => {
+            hapticLight();
+            signOut();
+            showToast('Logged out', 'Pick a role or sign in again', 'info');
+            router.replace('/welcome');
+          }}
+          accessibilityLabel="Log out"
+          icon={<LogOut size={17} color={COLORS.ink} />}
         />
         <Avatar uri={avatarUri} size={38} onLongPress={switchDemoRole} />
       </View>

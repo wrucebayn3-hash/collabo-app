@@ -10,7 +10,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Plus, Settings } from 'lucide-react-native';
+import { LogOut, Plus, Settings } from 'lucide-react-native';
 import {
   COLORS,
   FONTS,
@@ -38,6 +38,8 @@ export default function CreatorProfileEditorScreen() {
   const updateCreatorProfile = useAppStore((s) => s.updateCreatorProfile);
   const addPortfolioItem = useAppStore((s) => s.addPortfolioItem);
   const reorderPortfolio = useAppStore((s) => s.reorderPortfolio);
+  const signOut = useAppStore((s) => s.signOut);
+  const showToast = useAppStore((s) => s.showToast);
 
   const creator = creators.find((c) => c.id === activeCreatorId) || creators[0];
   const [bio, setBio] = useState(creator.bio);
@@ -169,6 +171,17 @@ export default function CreatorProfileEditorScreen() {
           label="Save profile"
           variant="primary"
           onPress={() => updateCreatorProfile(creator.id, { bio, gear })}
+        />
+        <Button
+          testID="profile-logout-btn"
+          label="Log out"
+          variant="secondary"
+          icon={<LogOut size={16} color={COLORS.ink} />}
+          onPress={() => {
+            signOut();
+            showToast('Logged out', 'Pick a role or sign in again', 'info');
+            router.replace('/welcome');
+          }}
         />
       </View>
     </ScrollView>
