@@ -32,6 +32,20 @@
       "expo-font",
       "expo-splash-screen",
       "expo-image"
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "69ebe6ad-aa82-426c-a482-ff941b46a0e4"
+      }
+    },
+    "owner": "hrishikeshcks-team",
+    "updates": {
+      "url": "https://u.expo.dev/69ebe6ad-aa82-426c-a482-ff941b46a0e4"
+    }
   }
 }
