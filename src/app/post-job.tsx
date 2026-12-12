@@ -1,16 +1,35 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Sparkles, X } from 'lucide-react-native';
-import { COLORS, RADIUS, TYPE, formatAED } from '@/theme/tokens';
+import {
+  ArrowRight,
+  Check,
+  Flame,
+  Search,
+  Sparkles,
+  TrendingUp,
+  X,
+} from 'lucide-react-native';
+import {
+  COLORS,
+  FONTS,
+  IMAGE_BLURHASH,
+  RADIUS,
+  TYPE,
+  formatAED,
+} from '@/theme/tokens';
 import { useAppStore } from '@/store/useAppStore';
 import { CreatorType, ServiceKey, UsageRights } from '@/types/models';
 import {
@@ -20,14 +39,22 @@ import {
 } from '@/lib/pricing';
 import { aiWriteBrief } from '@/lib/integrations';
 import {
+  CURATED_UAE_TRENDS,
+  TrendingFormat,
+  searchOrianeTrends,
+} from '@/lib/orianeTrends';
+import {
   AppTextInput,
   Button,
   FilterChip,
+  Hairline,
   IconButtonCircle,
   InfluencerPermitReminder,
+  SpringPressable,
   StickyFooterBar,
 } from '@/components/ui';
 import { PriceHistogram } from '@/components/PriceHistogram';
+import { hapticLight, hapticSelection } from '@/lib/haptics';
 
 const TYPES: CreatorType[] = ['videographer', 'photographer', 'editor', 'ugc', 'designer', 'writer'];
 const STYLES = [
@@ -49,10 +76,13 @@ export default function PostBriefScreen() {
   const influencers = useAppStore((s) => s.influencers);
   const role = useAppStore((s) => s.role);
   const activeInfluencerId = useAppStore((s) => s.activeInfluencerId);
+  const showToast = useAppStore((s) => s.showToast);
   const currentInfluencer =
     role === 'influencer'
       ? influencers.find((i) => i.id === activeInfluencerId)
       : undefined;
+
+  const defaultNiche = currentInfluencer?.niches?.[0] || 'Food & Dining';
 
   const [step, setStep] = useState(1);
   const totalSteps = 5;
@@ -61,7 +91,7 @@ export default function PostBriefScreen() {
   const [title, setTitle] = useState('Videographer to shoot + edit 3 reels at a new café in Dubai');
   const [deliverables, setDeliverables] = useState('Shoot + edit 3 reels');
   const [qty, setQty] = useState(3);
-  const [style, setStyle] = useState('Food & Dining');
+  const [style, setStyle] = useState(defaultNiche);
   const [location, setLocation] = useState('Dubai');
   const [shootDate, setShootDate] = useState('Thursday');
   const [usage, setUsage] = useState<UsageRights>('organic');
@@ -71,6 +101,52 @@ export default function PostBriefScreen() {
     'Shooting 3 vertical reels at a new specialty café in Dubai this Thursday. Warm natural light, latte pours, dessert close-ups, and clean bilingual captions.'
   );
   const [writingBrief, setWritingBrief] = useState(false);
+
+  // Oriane Social Video Trend Discovery state
+  const [trendNiche, setTrendNiche] = useState(defaultNiche);
+  const [trendQuery, setTrendQuery] = useState('');
+  const [trends, setTrends] = useState<TrendingFormat[]>(CURATED_UAE_TRENDS.slice(0, 4));
+  const [trendMode, setTrendMode] = useState<'live' | 'curated'>('curated');
+  const [loadingTrends, setLoadingTrends] = useState(false);
+  const [selectedTrend, setSelectedTrend] = useState<TrendingFormat | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const load = async () => {
+      setLoadingTrends(true);
+      const res = await searchOrianeTrends({
+        niche: trendNiche,
+        query: trendQuery,
+        city: location,
+      });
+      if (active) {
+        setTrends(res.items);
+        setTrendMode(res.mode);
+        setLoadingTrends(false);
+      }
+    };
+    const t = setTimeout(load, trendQuery ? 260 : 0);
+    return () => {
+      active = false;
+      clearTimeout(t);
+    };
+  }, [trendNiche, trendQuery, location]);
+
+  const applyTrendingFormat = (trend: TrendingFormat) => {
+    hapticLight();
+    setSelectedTrend(trend);
+    setCreatorType(trend.recommended_creator_type);
+    setStyle(trend.niche);
+    setTitle(trend.prefill.title);
+    setDeliverables(trend.prefill.deliverables);
+    setQty(trend.prefill.qty);
+    setUsage(trend.prefill.usage);
+    setBudgetMin(String(trend.prefill.budget_min));
+    setBudgetMax(String(trend.prefill.budget_max));
+    setDescription(trend.prefill.description);
+    showToast('Trend loaded from Oriane', trend.title, 'success');
+    setStep(2);
+  };
 
   const serviceKeys: ServiceKey[] = useMemo(
     () => defaultServicesForCreatorType(creatorType),
@@ -174,7 +250,7 @@ export default function PostBriefScreen() {
           <>
             <Text style={TYPE.displayXl}>Who do you need for this shoot?</Text>
             <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 8 }]}>
-              Pick the production talent type for your brief.
+              Pick a creator role, or start from a trending social format below.
             </Text>
             <View style={styles.gridCards}>
               {TYPES.map((t) => {
@@ -184,22 +260,181 @@ export default function PostBriefScreen() {
                     key={t}
                     label={CREATOR_TYPE_LABELS[t]}
                     active={active}
-                    onPress={() => setCreatorType(t)}
+                    onPress={() => {
+                      hapticSelection();
+                      setCreatorType(t);
+                    }}
                   />
                 );
               })}
             </View>
+
+            <Hairline style={{ marginVertical: 24 }} />
+
+            {/* Oriane Trending Social Formats */}
+            <View style={styles.orianeHeaderRow}>
+              <View style={{ flex: 1 }}>
+                <View style={styles.orianePill}>
+                  <TrendingUp size={13} color={COLORS.primary} />
+                  <Text style={styles.orianePillText}>
+                    {trendMode === 'live' ? 'ORIANE LIVE TRENDS' : 'POWERED BY ORIANE'}
+                  </Text>
+                </View>
+                <Text style={[TYPE.displaySm, { marginTop: 8 }]}>
+                  Not sure what to shoot?
+                </Text>
+                <Text style={[TYPE.captionSm, { marginTop: 2 }]}>
+                  Top-performing Reels & TikToks in UAE — tap one to auto-fill your brief.
+                </Text>
+              </View>
+            </View>
+
+            {/* Search bar for Oriane trends */}
+            <View style={styles.trendSearchWrap}>
+              <Search size={16} color={COLORS.muted} />
+              <TextInput
+                testID="oriane-trend-search"
+                value={trendQuery}
+                onChangeText={setTrendQuery}
+                placeholder="Search trending ideas (e.g. café, skincare, staycation…)"
+                placeholderTextColor={COLORS.mutedSoft}
+                style={styles.trendSearchInput}
+                returnKeyType="search"
+              />
+              {trendQuery.length > 0 ? (
+                <Pressable onPress={() => setTrendQuery('')} hitSlop={8}>
+                  <X size={15} color={COLORS.muted} />
+                </Pressable>
+              ) : null}
+            </View>
+
+            {/* Niche filter strip */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.nicheStrip}
+            >
+              {STYLES.map((st) => {
+                const active = trendNiche === st && !trendQuery;
+                return (
+                  <Pressable
+                    key={st}
+                    onPress={() => {
+                      hapticSelection();
+                      setTrendQuery('');
+                      setTrendNiche(st);
+                    }}
+                    style={[styles.nichePill, active && styles.nichePillActive]}
+                  >
+                    <Text style={[styles.nichePillText, active && styles.nichePillTextActive]}>
+                      {st}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+
+            {/* Horizontal carousel of trending format cards */}
+            {loadingTrends ? (
+              <View style={styles.trendLoading}>
+                <ActivityIndicator color={COLORS.primary} />
+                <Text style={[TYPE.captionSm, { marginLeft: 10 }]}>
+                  Scanning trending Reels & TikToks via Oriane…
+                </Text>
+              </View>
+            ) : (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.trendCarousel}
+                style={{ marginHorizontal: -24 }}
+              >
+                {trends.map((item, idx) => {
+                  const isPicked = selectedTrend?.id === item.id;
+                  return (
+                    <View key={item.id} style={[styles.trendCard, isPicked && styles.trendCardActive]}>
+                      <View style={styles.trendThumbWrap}>
+                        <Image
+                          source={{ uri: item.thumbnail }}
+                          placeholder={{ blurhash: IMAGE_BLURHASH }}
+                          contentFit="cover"
+                          style={styles.trendThumb}
+                        />
+                        <View style={styles.trendPlatformPill}>
+                          <Text style={styles.trendPlatformText}>{item.platform}</Text>
+                        </View>
+                        <View style={styles.trendVelocityPill}>
+                          <Flame size={11} color={COLORS.trust} />
+                          <Text style={styles.trendVelocityText}>{item.trend_velocity}</Text>
+                        </View>
+                      </View>
+
+                      <View style={styles.trendBody}>
+                        <Text style={styles.trendMetrics}>
+                          {item.avg_views} · {item.engagement_rate}
+                        </Text>
+                        <Text style={styles.trendTitle} numberOfLines={2}>
+                          {item.title}
+                        </Text>
+                        <Text style={styles.trendWhy} numberOfLines={2}>
+                          {item.why_it_works}
+                        </Text>
+
+                        {/* 3-shot checklist */}
+                        <View style={styles.shotListBox}>
+                          <Text style={styles.shotListHeader}>SHOT LIST</Text>
+                          {item.shot_list.slice(0, 3).map((shot, sIdx) => (
+                            <Text key={sIdx} style={styles.shotItem} numberOfLines={1}>
+                              • {shot}
+                            </Text>
+                          ))}
+                        </View>
+
+                        <SpringPressable
+                          testID={`use-oriane-trend-${idx}`}
+                          onPress={() => applyTrendingFormat(item)}
+                          style={styles.useTrendBtn}
+                        >
+                          <Text style={styles.useTrendBtnText}>
+                            {isPicked ? 'Using this format' : 'Use this format'}
+                          </Text>
+                          {isPicked ? (
+                            <Check size={15} color={COLORS.onPrimary} />
+                          ) : (
+                            <ArrowRight size={15} color={COLORS.onPrimary} />
+                          )}
+                        </SpringPressable>
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
           </>
         ) : null}
 
         {step === 2 ? (
           <>
             <Text style={TYPE.displayXl}>What are the deliverables?</Text>
+            {selectedTrend ? (
+              <View style={styles.loadedTrendBanner}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <TrendingUp size={14} color={COLORS.primary} />
+                  <Text style={styles.loadedTrendLabel}>
+                    ORIANE TREND · {selectedTrend.platform.toUpperCase()}
+                  </Text>
+                </View>
+                <Text style={[TYPE.caption, { marginTop: 4 }]}>{selectedTrend.title}</Text>
+                <Text style={[TYPE.captionSm, { marginTop: 2 }]}>
+                  Hook: {selectedTrend.hook}
+                </Text>
+              </View>
+            ) : null}
             <AppTextInput
               label="Brief title"
               value={title}
               onChangeText={setTitle}
-              containerStyle={{ marginTop: 22 }}
+              containerStyle={{ marginTop: 20 }}
             />
             <AppTextInput
               label="Deliverables"
@@ -321,6 +556,12 @@ export default function PostBriefScreen() {
           <>
             <Text style={TYPE.displayXl}>Review & publish</Text>
             <View style={styles.reviewBox}>
+              {selectedTrend ? (
+                <View style={[styles.orianePill, { marginBottom: 10 }]}>
+                  <TrendingUp size={12} color={COLORS.primary} />
+                  <Text style={styles.orianePillText}>ORIANE TREND FORMAT</Text>
+                </View>
+              ) : null}
               <Text style={TYPE.titleMd}>{title}</Text>
               <Text style={[TYPE.bodySm, { color: COLORS.muted, marginTop: 6 }]}>
                 {CREATOR_TYPE_LABELS[creatorType]} · {style} · {location} ({shootDate})
@@ -389,7 +630,205 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 10,
-    marginTop: 24,
+    marginTop: 20,
+  },
+  orianeHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+  },
+  orianePill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: COLORS.bentoBlush,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: RADIUS.pill,
+  },
+  orianePillText: {
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    letterSpacing: 0.6,
+    color: COLORS.primary,
+  },
+  trendSearchWrap: {
+    marginTop: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.hairlineSoft,
+    paddingHorizontal: 14,
+    height: 44,
+  },
+  trendSearchInput: {
+    flex: 1,
+    fontFamily: FONTS.regular,
+    fontSize: 13.5,
+    color: COLORS.ink,
+  },
+  nicheStrip: {
+    gap: 8,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  nichePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: RADIUS.pill,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
+  },
+  nichePillActive: {
+    backgroundColor: COLORS.ink,
+    borderColor: COLORS.ink,
+  },
+  nichePillText: {
+    fontFamily: FONTS.medium,
+    fontSize: 12.5,
+    color: COLORS.ink,
+  },
+  nichePillTextActive: {
+    color: COLORS.canvas,
+  },
+  trendLoading: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 28,
+  },
+  trendCarousel: {
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    paddingBottom: 6,
+    gap: 14,
+  },
+  trendCard: {
+    width: 286,
+    borderRadius: RADIUS.card,
+    borderWidth: 1,
+    borderColor: COLORS.hairline,
+    backgroundColor: COLORS.canvas,
+    overflow: 'hidden',
+  },
+  trendCardActive: {
+    borderColor: COLORS.ink,
+    borderWidth: 1.5,
+  },
+  trendThumbWrap: {
+    height: 146,
+    width: '100%',
+    position: 'relative',
+    backgroundColor: COLORS.surfaceSoft,
+  },
+  trendThumb: {
+    width: '100%',
+    height: '100%',
+  },
+  trendPlatformPill: {
+    position: 'absolute',
+    top: 10,
+    left: 10,
+    backgroundColor: 'rgba(22,22,26,0.78)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  trendPlatformText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 11,
+    color: COLORS.canvas,
+  },
+  trendVelocityPill: {
+    position: 'absolute',
+    top: 10,
+    right: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: COLORS.canvas,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: RADIUS.pill,
+  },
+  trendVelocityText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 10.5,
+    color: COLORS.trust,
+  },
+  trendBody: {
+    padding: 14,
+    gap: 6,
+  },
+  trendMetrics: {
+    fontFamily: FONTS.semibold,
+    fontSize: 11.5,
+    color: COLORS.muted,
+  },
+  trendTitle: {
+    fontFamily: FONTS.displaySemibold,
+    fontSize: 16,
+    lineHeight: 21,
+    color: COLORS.ink,
+  },
+  trendWhy: {
+    fontFamily: FONTS.regular,
+    fontSize: 12.5,
+    lineHeight: 17,
+    color: COLORS.body,
+  },
+  shotListBox: {
+    marginTop: 4,
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: COLORS.bentoSand,
+    gap: 3,
+  },
+  shotListHeader: {
+    fontFamily: FONTS.bold,
+    fontSize: 9.5,
+    letterSpacing: 0.7,
+    color: COLORS.muted,
+    marginBottom: 2,
+  },
+  shotItem: {
+    fontFamily: FONTS.regular,
+    fontSize: 11.5,
+    lineHeight: 16,
+    color: COLORS.ink,
+  },
+  useTrendBtn: {
+    marginTop: 8,
+    height: 40,
+    borderRadius: RADIUS.button,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  useTrendBtnText: {
+    fontFamily: FONTS.semibold,
+    fontSize: 13.5,
+    color: COLORS.onPrimary,
+  },
+  loadedTrendBanner: {
+    marginTop: 14,
+    padding: 14,
+    borderRadius: RADIUS.card,
+    backgroundColor: COLORS.bentoBlush,
+    borderWidth: 1,
+    borderColor: '#F6D6CE',
+  },
+  loadedTrendLabel: {
+    fontFamily: FONTS.bold,
+    fontSize: 10.5,
+    letterSpacing: 0.6,
+    color: COLORS.primary,
   },
   chipWrap: {
     flexDirection: 'row',
